@@ -1,7 +1,8 @@
 name: Release
 
+# Every merge to main that changes more than docs: lint and test (ci.yml), then
+# build, tag, publish the GitHub release and upload to CurseForge.
 on:
-  pull_request:
   push:
     branches: [main]
     paths-ignore:
@@ -11,29 +12,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # One release at a time, in merge order, so two quick merges can't race for a tag.
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Lua 5.1 (the version WoW runs) and linters
-        run: |
-          sudo apt-get update && sudo apt-get install -y lua5.1 lua-check shellcheck
-          mkdir -p "$HOME/.local/bin"
-          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7 "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Lint
-        run: make lint
-
-      - name: Test
-        run: make test LUA=lua5.1
+  ci:
+    uses: ./.github/workflows/ci.yml
 
   release:
-    if: github.event_name == 'push'
-    needs: test
+    needs: ci
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
