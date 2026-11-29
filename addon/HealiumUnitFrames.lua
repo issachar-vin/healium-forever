@@ -1540,7 +1540,9 @@ function Healium_ApplyBarLayout(frame)
 	frame.TextLayer:SetFrameLevel(level + 3)
 	if frame.DebuffHealthAuraButton then frame.DebuffHealthAuraButton:SetSize(healthW, healthH) end
 	frame.CurseBar:SetSize(g.frameW + 4, g.frameH + 4)
-	frame.AggroBar:SetSize(g.frameW - 10, g.frameH - 8)
+	-- The threat border sits just outside the row, not inside it.
+	local outset = ns.UI.ThreatOutset
+	frame.AggroBar:SetSize(g.frameW + 2 * outset, g.frameH + 2 * outset)
 
 	if InCombatLockdown() then
 		QueueLayout(frame)
