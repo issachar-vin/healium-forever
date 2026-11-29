@@ -271,6 +271,9 @@ function forever.Divider(parent)
 end
 
 -- Unit frames: the XML already draws Healium's own look, which is this style's.
+-- The tooltip-border art has transparent padding, so the threat border needs 4px to
+-- land just outside the row.
+forever.ThreatOutset = 4
 function forever.UnitFrame() end
 function forever.UnitButton() end
 function forever.HealButton() end
@@ -710,6 +713,8 @@ function eui.UnitFrame(uf)
 	uf.CaptionBar.Caption:SetTextColor(unpack(eui.accent))
 	FlatCloseButton(uf.CaptionBar.CloseButton)
 end
+
+eui.ThreatOutset = 2 -- the flat 2px line sits exactly outside the row
 
 function eui.UnitButton(button)
 	Backdrop(button, HAIRLINE, 0, 0, 0, 0.5)

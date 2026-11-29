@@ -547,7 +547,8 @@ local ok, err = xpcall(function()
 	Expect("default health bar", Size(unit.HealthBar), "111x24")
 	Expect("default mana bar", Size(unit.ManaBar), "5x24")
 	Expect("default debuff border", Size(unit.CurseBar), "124x32")
-	Expect("default threat border", Size(unit.AggroBar), "110x20")
+	local outset = 2 * (style == "eui" and 2 or 4)
+	Expect("threat border around the row", Size(unit.AggroBar), (120 + outset) .. "x" .. (28 + outset))
 
 	Healium.ShowMana = false
 	Healium_UpdateBarLayout()
