@@ -42,7 +42,7 @@ local inCombat = false
 local NUMERIC = {
 	GetWidth = 120, GetHeight = 28, GetFrameLevel = 1, GetEffectiveScale = 1, GetScale = 1,
 	GetVerticalScroll = 0, GetVerticalScrollRange = 100, GetNumPoints = 1, GetAlpha = 1,
-	GetLeft = 0, GetRight = 120, GetTop = 28, GetBottom = 0,
+	GetLeft = 0, GetRight = 120, GetTop = 28, GetBottom = 0, GetStringHeight = 12,
 }
 
 local NewObject
@@ -322,7 +322,6 @@ function UnitThreatSituation() return 0 end
 function UnitGroupRolesAssigned() return "NONE" end
 function GetRaidTargetIndex() return nil end
 function GetMacroSpell() return nil end
-function FauxScrollFrame_GetOffset() return 0 end
 function GetMacroInfo() return "Macro", 1, "" end
 function GetCursorInfo() return nil end
 function ClearCursor() end
@@ -460,9 +459,11 @@ for line in io.lines(tocFile) do
 end
 
 local ok, err = xpcall(function()
+	-- Every file gets the addon's name and one shared namespace table, as in the game.
+	local ns = {}
 	for _, file in ipairs(files) do
 		local chunk = assert(loadfile(addonDir .. "/" .. file))
-		chunk("HealiumForever", {})
+		chunk("HealiumForever", ns)
 	end
 
 	-- SavedVariables load between the addon's files and ADDON_LOADED.
@@ -543,7 +544,8 @@ local ok, err = xpcall(function()
 	-- Every script handler the addon set, with plausible arguments.
 	local args = {
 		OnUpdate = { 1 }, OnClick = { "LeftButton", false }, OnMouseDown = { "LeftButton" },
-		OnMouseUp = { "LeftButton" }, OnValueChanged = { 1 }, OnAttributeChanged = { "unit", "player" },
+		OnMouseUp = { "LeftButton" }, OnValueChanged = { 1, true }, OnAttributeChanged = { "unit", "player" },
+		OnMouseWheel = { -1 }, OnVerticalScroll = { 0 },
 	}
 	local skip = { OnEvent = true }
 	local count = #objects

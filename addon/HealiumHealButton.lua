@@ -59,7 +59,7 @@ function Healium_HealButton_OnEnter(frame, motion)
         GameTooltip:AddLine("Target: |cFF00FF00"..Name,1,1,1)			
 	else
 		-- Safely Handle Empty Buttons	
-		GameTooltip:SetText("|cFFFFFFFFNo Spell|n|cFF00FF00You may drag-and-drop a spell from your|nspellbook onto this button, or you may go|nto Game Menu, Interface, Addons, " ..Healium_AddonName .. " and|nselect your spells from the list.")
+		GameTooltip:SetText("|cFFFFFFFFNo Spell|n|cFF00FF00You may drag-and-drop a spell from your|nspellbook onto this button, or right-click|nthe minimap button for " .. Healium_AddonName .. " Settings|nand select your spells from the list.")
     end
 	
 	GameTooltip:Show()			

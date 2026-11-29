@@ -20,7 +20,9 @@ HealiumHealButton.lua
 HealiumSpells.lua
 HealiumSlashCommands.lua
 HealiumProbe.lua
-HealiumConfigPanel.lua
+HealiumStyles.lua
+HealiumSavedLists.lua
+HealiumSettings.lua
 HealiumMinimapButton.lua
 HealiumMenu.lua
 Healium.xml

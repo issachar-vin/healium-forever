@@ -18,8 +18,6 @@ Healium_IsForever = type(Healium_InterfaceVersion) == "number"
 	and Healium_InterfaceVersion > 16000
 	and Healium_InterfaceVersion < 20000
 
-HealiumDropDown = {} -- the dropdown menus on the config panel
-
 -- Constants
 local NamePlateWidth = 120
 local _, HealiumClass = UnitClass("player")
