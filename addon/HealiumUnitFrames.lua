@@ -699,52 +699,50 @@ end
 function HealiumUnitFrames_ShowHideFrame(frame, show)
 	if frame == PartyFrame then
 		Healium.ShowPartyFrame = show
-		Healium_ShowPartyCheck:SetChecked(Healium.ShowPartyFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == PetsFrame then
 		Healium.ShowPetsFrame = show
-		Healium_ShowPetsCheck:SetChecked(Healium.ShowPetsFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == MeFrame then
 		Healium.ShowMeFrame = show
-		Healium_ShowMeCheck:SetChecked(Healium.ShowMeFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == FriendsFrame then
 		Healium.ShowFriendsFrame = show
-		Healium_ShowFriendsCheck:SetChecked(Healium.ShowFriendsFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == DamagersFrame then
 		Healium.ShowDamagersFrame = show
--- TODO DAMAGERS/HEALERS frame	
-		Healium_ShowDamagersCheck:SetChecked(Healium.ShowDamagersFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == HealersFrame then
 		Healium.ShowHealersFrame = show
--- TODO DAMAGERS/HEALERS frame	
-		Healium_ShowHealersCheck:SetChecked(Healium.ShowHealersFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == TanksFrame then
 		Healium.ShowTanksFrame = show
-		Healium_ShowTanksCheck:SetChecked(Healium.ShowTanksFrame)
+		Healium_Update_ConfigPanel()
 		return
 	end
 	
 	if frame == TargetFrame then
 		Healium_DebugPrint("ShowHide Target Frame")	
 		Healium.ShowTargetFrame = show		
-		Healium_ShowTargetCheck:SetChecked(Healium.ShowTargetFrame)
+		Healium_Update_ConfigPanel()
 		Healium_UpdateShowTargetFrame()	
 		Healium_UpdateTargetFrame()
 		return
@@ -753,7 +751,7 @@ function HealiumUnitFrames_ShowHideFrame(frame, show)
 	if frame == FocusFrame then
 		Healium_DebugPrint("ShowHide Focus Frame")
 		Healium.ShowFocusFrame = show
-		Healium_ShowFocusCheck:SetChecked(Healium.ShowFocusFrame)
+		Healium_Update_ConfigPanel()
 		Healium_UpdateShowFocusFrame()		
 		Healium_UpdateFocusFrame()
 		return
@@ -763,14 +761,7 @@ function HealiumUnitFrames_ShowHideFrame(frame, show)
 	for i,j in ipairs(GroupFrames) do
 		if frame == j then
 			Healium.ShowGroupFrames[i] = show
-			Healium_ShowGroup1Check:SetChecked(Healium.ShowGroupFrames[1])		
-			Healium_ShowGroup2Check:SetChecked(Healium.ShowGroupFrames[2])				
-			Healium_ShowGroup3Check:SetChecked(Healium.ShowGroupFrames[3])				
-			Healium_ShowGroup4Check:SetChecked(Healium.ShowGroupFrames[4])				
-			Healium_ShowGroup5Check:SetChecked(Healium.ShowGroupFrames[5])				
-			Healium_ShowGroup6Check:SetChecked(Healium.ShowGroupFrames[6])				
-			Healium_ShowGroup7Check:SetChecked(Healium.ShowGroupFrames[7])				
-			Healium_ShowGroup8Check:SetChecked(Healium.ShowGroupFrames[8])				
+			Healium_Update_ConfigPanel()
 			return
 		end
 	end	
