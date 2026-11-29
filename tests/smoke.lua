@@ -23,7 +23,7 @@ Stub = setmetatable({}, {
 
 -- Globals that start out nil in the game: libraries check for an existing copy, and
 -- the addon checks for optional addons.
-local NIL_GLOBALS = { LibStub = true, EllesmereUI = true, AddonCompartmentFrame = true }
+local NIL_GLOBALS = { LibStub = true, EllesmereUI = true, ELLESMERE_GREEN = true, AddonCompartmentFrame = true }
 
 setmetatable(_G, { __index = function(_, key)
 	if NIL_GLOBALS[key] then return nil end
@@ -103,6 +103,7 @@ local methods = {
 	SetChecked = function(self, checked) self._checked = checked end,
 	GetChecked = function(self) return self._checked end,
 	SetAlpha = function(self, alpha) self._alpha = alpha end,
+	SetStatusBarColor = function(self, ...) self._color = { ... } end,
 	GetAlpha = function(self) return self._alpha or 1 end,
 	SetValue = function(self, value)
 		if self._value == value then return end
@@ -322,6 +323,7 @@ function UnitHealth() return 800 end
 function UnitHealthMax() return 1000 end
 function UnitHealthPercent() return 80 end
 function UnitGetIncomingHeals() return 0 end
+function UnitGetTotalAbsorbs() return 120 end
 function UnitPower() return fakeMana end
 function UnitPowerMax() return 1000 end
 function UnitPowerPercent() return 50 end
@@ -573,26 +575,41 @@ local ok, err = xpcall(function()
 	Healium.ManaBarOrientation, Healium.HealthBarWidth, Healium.HealthBarHeight, Healium.ManaBarThickness = "VERTICAL", 111, 24, 5
 	Healium_UpdateBarLayout()
 
-	-- Weakened Soul: with PW:S on a button, PW:S gets its own spot (out of the buff row)
-	-- with Weakened Soul under it and a swipe on the button; switched off, it all goes.
+	-- Weakened Soul: PW:S stays in the buff row; Weakened Soul is its own aura group,
+	-- matching nothing while the setting is off.
 	local profile = Healium_GetProfile()
 	Healium_SetProfileSpell(profile, 1, "Power Word: Shield", 1, 135940, nil)
 	Healium.ShowBuffs, Healium.ShowWeakenedSoul = true, true
 	Healium_RefreshAuraContainers()
-	local slots = assert(unit.WeakenedSoulSlots, "Weakened Soul slots missing")
-	local buffFilter = unit.BuffAuraContainer._filters.HealiumPlayerBuffs.includeSpellIDs
-	assert(not buffFilter[17], "PW:S should leave the buff row while its own spot shows it")
-	assert(unit.BuffAuraContainer._filters.HealiumWeakenedSoul.includeSpellIDs[6788], "Weakened Soul slot filter")
-	Expect("shield slot shown", tostring(slots.shield:GetAlpha()), "1")
-	Expect("button swipe shown", tostring(slots.swipe:GetAlpha()), "1")
-
+	local filters = unit.BuffAuraContainer._filters
+	assert(filters.HealiumPlayerBuffs.includeSpellIDs[17], "PW:S stays in the buff row")
+	assert(filters.HealiumWeakenedSoul.includeSpellIDs[6788], "Weakened Soul group shows Weakened Soul")
 	Healium.ShowWeakenedSoul = false
 	Healium_RefreshAuraContainers()
-	buffFilter = unit.BuffAuraContainer._filters.HealiumPlayerBuffs.includeSpellIDs
-	assert(buffFilter[17], "PW:S should be back in the buff row")
-	Expect("shield slot hidden", tostring(slots.shield:GetAlpha()), "0")
-	Expect("button swipe hidden", tostring(slots.swipe:GetAlpha()), "0")
+	assert(not filters.HealiumWeakenedSoul.includeSpellIDs[6788], "Weakened Soul group off")
+	assert(filters.HealiumPlayerBuffs.includeSpellIDs[17], "PW:S still in the buff row")
 	Healium.ShowWeakenedSoul = true
+
+	-- Shields: two bars sized to the health bar, fed the absorb amount.
+	assert(#unit.AbsorbBars == 2, "two shield bars")
+	Healium_UpdateBarLayout()
+	Expect("shield bar size", Size(unit.AbsorbBars[1]), Size(unit.HealthBar))
+	Healium_UpdateUnitHealth("target", unit)
+	Expect("shield amount", tostring(unit.AbsorbBars[2]:GetValue()), "120")
+
+	-- Colours: a picked colour reaches the bars.
+	Healium.Colors.HealthFill = { 1, 0, 0, 1 }
+	Healium.Colors.IncomingHeals = { 0, 0, 1, 0.5 }
+	Healium_UpdateBarColors()
+	Expect("health colour", table.concat(unit.HealthBar._color, ","), "1,0,0,1")
+	Expect("incoming heal colour", table.concat(unit.PredictBar._color, ","), "0,0,1,0.5")
+
+	-- Row spacing reaches the secure group headers.
+	Healium.RowSpacing = 6
+	Healium_UpdateRowSpacing()
+	Expect("row spacing", tostring(rawget(_G, "HealiumPartyFrame_Header"):GetAttribute("yOffset")), "-6")
+	Healium.RowSpacing = 0
+	Healium_UpdateRowSpacing()
 
 	-- Mana banner with readable mana: hidden above 20%, LOW MANA under 20%, OOM under 10%;
 	-- the announce sends the exact copy with the numbers.

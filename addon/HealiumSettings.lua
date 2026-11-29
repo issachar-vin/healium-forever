@@ -118,6 +118,24 @@ local function Page(content)
 		return dd
 	end
 
+	-- spec: label, tip, color (the saved {r, g, b, a} table, edited in place), hasAlpha, onChange()
+	function page:Color(spec)
+		local row = CreateFrame("Frame", nil, content)
+		row:SetSize(CONTENT_WIDTH, 26)
+		local swatch = UI.Button(row, "", 40, 20)
+		swatch:SetPoint("LEFT", 4, 0)
+		local fill = swatch:CreateTexture(nil, "OVERLAY")
+		fill:SetPoint("TOPLEFT", 3, -3)
+		fill:SetPoint("BOTTOMRIGHT", -3, 3)
+		local label = UI.Text(row, 12)
+		label:SetPoint("LEFT", swatch, "RIGHT", 10, 0)
+		label:SetText(spec.label)
+		ns.AddTooltip(swatch, spec.label, spec.tip)
+		swatch:SetScript("OnClick", function() ns.PickColor(spec.color(), spec.hasAlpha, spec.onChange) end)
+		Place(row, 0, 26)
+		table.insert(controls, { Refresh = function() fill:SetColorTexture(unpack(spec.color())) end })
+	end
+
 	function page:Button(text, width, onClick)
 		local b = UI.Button(content, text, width, 24)
 		b:SetScript("OnClick", onClick)
@@ -143,6 +161,31 @@ local function Setting(key, label, tip, onChange, extra)
 	}
 	for k, v in pairs(extra or {}) do spec[k] = v end
 	return spec
+end
+
+-- Opens the game's colour picker on a saved {r, g, b, a} table. Cancel restores it.
+function ns.PickColor(color, hasAlpha, onChange)
+	if not (ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow) then
+		Healium_Warn("This game client has no colour picker.")
+		return
+	end
+	local r, g, b, a = unpack(color)
+	local function Apply()
+		color[1], color[2], color[3] = ColorPickerFrame:GetColorRGB()
+		if hasAlpha then color[4] = ColorPickerFrame:GetColorAlpha() end
+		onChange()
+		Healium_Update_ConfigPanel()
+	end
+	ColorPickerFrame:SetupColorPickerAndShow({
+		r = r, g = g, b = b, opacity = a, hasOpacity = hasAlpha,
+		swatchFunc = Apply,
+		opacityFunc = Apply,
+		cancelFunc = function()
+			color[1], color[2], color[3], color[4] = r, g, b, a
+			onChange()
+			Healium_Update_ConfigPanel()
+		end,
+	})
 end
 
 ---------------------------------------------------------------- pages
@@ -264,6 +307,13 @@ local function BuildBars(page)
 			Healium_UpdateBarLayout()
 		end,
 	})
+	local spacing = BarSlider("RowSpacing", "Row spacing", 0, 20,
+		"The gap between player rows in each frame.")
+	spacing.set = function(value)
+		Healium.RowSpacing = floor(value + 0.5)
+		Healium_UpdateRowSpacing()
+	end
+	page:Slider(spacing)
 	local thickness = BarSlider("ManaBarThickness", "Mana bar size", 2, 20,
 		"Width of the vertical mana bar, or height of the horizontal one. Set separately from the health bar.")
 	thickness.format = function(value)
@@ -278,12 +328,33 @@ local function BuildBars(page)
 		"Shows the unit's health as a percentage on the right side of the health bar.", Healium_UpdatePercentageVisibility))
 	page:Check(Setting("ShowIncomingHeals", "Show Incoming Heals",
 		"Shows incoming heals as a dark green bar extending from the unit's current health.", Healium_UpdateShowIncomingHeals))
+	page:Check(Setting("ShowAbsorbs", "Show Shields",
+		"Shows shields (absorbs such as Power Word: Shield) on the health bar: first over missing health, then over current health from the right end.",
+		Healium_UpdateShowAbsorbs))
 	page:Check(Setting("ShowThreat", "Show Threat",
 		"Shows a threat indicator that displays if the unit has threat on any mob.", Healium_UpdateShowThreat))
 	page:Check(Setting("ShowRole", "Show Role Icons",
 		"Shows unit's role icon (healer, tank, damage) when in random dungeons.  Will override Health Percentage text when unit is assigned a role.",
 		Healium_UpdateShowRole))
 	page:Check(Setting("ShowRaidIcons", "Show Raid Icons", "Shows the raid icon assigned to this unit.", Healium_UpdateShowRaidIcons))
+
+	page:Heading("Colors")
+	page:Note("Use Class Colors and debuff healthbar coloring still take over the health bar color while they apply.")
+	local function ColorRow(key, label, tip, hasAlpha)
+		page:Color({ label = label, tip = tip, hasAlpha = hasAlpha, onChange = Healium_UpdateBarColors,
+			color = function() return Healium.Colors[key] end })
+	end
+	ColorRow("HealthFill", "Health bar", "The health bar's color.")
+	ColorRow("HealthBackground", "Health bar background", "The color behind the health bar, shown where health is missing.", true)
+	ColorRow("IncomingHeals", "Incoming heals", "The color of the incoming heals bar.", true)
+	ColorRow("Absorb", "Shields", "The color of shields on the health bar.", true)
+	ColorRow("ManaFill", "Mana bar", "The mana bar's color.")
+	ColorRow("ManaBackground", "Mana bar background", "The color behind the mana bar.", true)
+	page:Button("Reset colors", 160, function()
+		for key, color in pairs(Healium_DefaultColors) do Healium.Colors[key] = Healium_DeepCopy(color) end
+		Healium_UpdateBarColors()
+		Healium_Update_ConfigPanel()
+	end)
 end
 
 local function BuildButtons(page)
@@ -380,7 +451,7 @@ local function BuildFrames(page)
 	page:Heading("Party Frame Order")
 	page:Choice({
 		label = "Party Frame Order",
-		tip = "Controls ordering only in the Party frame.",
+		tip = "Controls ordering only in the Party frame. Tank-Healer-DPS sorts by assigned role, so it needs roles to be set (the dungeon finder sets them).",
 		width = 180,
 		items = function() return PARTY_ORDERS end,
 		current = function()
