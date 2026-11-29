@@ -227,7 +227,51 @@ local function BuildGeneral(page)
 	page:Check(Setting("ShowMinimapButton", "Show Minimap button", "Shows the Minimap button", Healium_UpdateShowMinimapButton))
 end
 
+local MANA_ORIENTATIONS = {
+	{ text = "Vertical, left of the health bar", value = "VERTICAL" },
+	{ text = "Horizontal, under the health bar", value = "HORIZONTAL" },
+}
+
+local function BarSlider(key, label, min, max, tip)
+	return {
+		label = label, min = min, max = max, step = 1, tip = tip,
+		get = function() return Healium[key] end,
+		set = function(value)
+			Healium[key] = floor(value + 0.5)
+			Healium_UpdateBarLayout()
+		end,
+		format = function(value) return label .. ": |cFFFFFFFF" .. floor(value + 0.5) .. "|r" end,
+	}
+end
+
 local function BuildBars(page)
+	page:Heading("Bar Sizes")
+	page:Note("Bar sizes apply outside combat. The heal buttons keep their size; rows are never shorter than the buttons.")
+	page:Slider(BarSlider("HealthBarWidth", "Health bar width", 60, 300,
+		"Width of the health bar. The frame grows or shrinks to fit."))
+	page:Slider(BarSlider("HealthBarHeight", "Health bar height", 10, 60,
+		"Height of the health bar."))
+	page:Choice({
+		label = "Mana bar",
+		tip = "Where the mana bar goes: a thin vertical bar on the left (Healium's original), or a horizontal bar under the health bar.",
+		width = 260,
+		items = function() return MANA_ORIENTATIONS end,
+		current = function()
+			return Healium.ManaBarOrientation == "HORIZONTAL" and MANA_ORIENTATIONS[2].text or MANA_ORIENTATIONS[1].text
+		end,
+		pick = function(item)
+			Healium.ManaBarOrientation = item.value
+			Healium_UpdateBarLayout()
+		end,
+	})
+	local thickness = BarSlider("ManaBarThickness", "Mana bar size", 2, 20,
+		"Width of the vertical mana bar, or height of the horizontal one. Set separately from the health bar.")
+	thickness.format = function(value)
+		local what = Healium.ManaBarOrientation == "HORIZONTAL" and "Mana bar height" or "Mana bar width"
+		return what .. ": |cFFFFFFFF" .. floor(value + 0.5) .. "|r"
+	end
+	page:Slider(thickness)
+
 	page:Heading("Health and Mana Bars")
 	page:Check(Setting("ShowMana", "Show Mana", "Shows the unit's mana.", Healium_UpdateShowMana))
 	page:Check(Setting("ShowPercentage", "Show Health Percentage",
@@ -460,7 +504,7 @@ end
 local function BuildLayouts(page, content)
 	BuildSavedList(page, content, ns.FrameLayouts, {
 		title = "Frame Layouts",
-		description = "Frame layouts save the positions and visibility of all " .. Healium_AddonColoredName .. " frames plus their overall scale. Saved frame layouts are available for use on any of your characters and do not change your button setup. To update one, select it and click Overwrite Frame Layout. Layouts can only be loaded outside combat.",
+		description = "Frame layouts save the positions and visibility of all " .. Healium_AddonColoredName .. " frames plus their overall scale and bar sizes. Saved frame layouts are available for use on any of your characters and do not change your button setup. To update one, select it and click Overwrite Frame Layout. Layouts can only be loaded outside combat.",
 		empty = "No saved frame layouts.",
 		addText = "Add New Frame Layout...",
 		overwriteText = "Overwrite Frame Layout",

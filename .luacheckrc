@@ -11,6 +11,7 @@ ignore = {
 
 -- Globals the addon defines (shared between its files and with the game).
 globals = {
+	"Healium_ApplyBarLayout", "Healium_UpdateBarLayout",
 	"ClickCastFrames", "CureName", "Healium", "HealiumDropDownButton", "HealiumDropDownButtonIcon",
 	"HealiumGlobal", "HealiumMenu", "HealiumUnitFrames_Button_OnAttributeChanged",
 	"HealiumUnitFrames_Button_OnHide", "HealiumUnitFrames_Button_OnLoad",
@@ -47,7 +48,7 @@ globals = {
 	"Healium_UpdateButtons", "Healium_UpdateClassColors", "Healium_UpdateCloseButtons",
 	"Healium_UpdateCures", "Healium_UpdateEnableClique", "Healium_UpdateEnableDebuffs",
 	"Healium_UpdateFocusFrame", "Healium_UpdateFriends", "Healium_UpdateHideCaptions",
-	"Healium_UpdateManaBarVisibility", "Healium_UpdateOpaqueHealthbarBackgrounds",
+	"Healium_UpdateOpaqueHealthbarBackgrounds",
 	"Healium_UpdatePartyFrameOrder", "Healium_UpdatePercentageVisibility",
 	"Healium_UpdateRaidTargetIcon", "Healium_UpdateShowBuffs", "Healium_UpdateShowFocusFrame",
 	"Healium_UpdateShowIncomingHeals", "Healium_UpdateShowMana", "Healium_UpdateShowMinimapButton",

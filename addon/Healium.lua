@@ -89,6 +89,10 @@ local HealiumDefaults = {
   ShowRaidIcons = true,							-- Whether or not to show raid icons
   UppercaseNames = true,						-- Whether or not to show names in UPPERCASE
   ShowMinimapButton = true,						-- Whether or not to show the minimap button
+  HealthBarWidth = 111,							-- Width of the health bar
+  HealthBarHeight = 24,							-- Height of the health bar
+  ManaBarOrientation = "VERTICAL",				-- "VERTICAL": mana bar left of the health bar; "HORIZONTAL": under it
+  ManaBarThickness = 5,							-- Mana bar width when vertical, height when horizontal
 }
 
 function Healium_DeepCopy(object)
@@ -500,29 +504,9 @@ function Healium_UpdateShowMana()
 		if (k.TargetUnit) then
 			Healium_UpdateUnitMana(k.TargetUnit, k)
 		end
-		
-		if InCombatLockdown() then
-			k.fixShowMana = true
-		else
-			Healium_UpdateManaBarVisibility(k)
-		end
 	end
-end
 
-function Healium_UpdateManaBarVisibility(frame)
-	if Healium.ShowMana then
-		frame.ManaBar:Show()
-		frame.HealthBar:SetWidth(111)
-		frame.HealthBar:SetPoint("TOPLEFT", 7, -2)
-		frame.PredictBar:SetWidth(111)
-	else
-		frame.ManaBar:Hide()
-		frame.HealthBar:SetWidth(116)			
-		frame.HealthBar:SetPoint("TOPLEFT", 2, -2)
-		frame.PredictBar:SetWidth(116)
-	end		
-	
-	Healium_UpdateUnitHealth(frame.TargetUnit, frame)
+	Healium_UpdateBarLayout()
 end
 
 function Healium_UpdateShowBuffs()
@@ -1434,9 +1418,9 @@ function Healium_OnEvent(frame, event, ...)
 				v.fixCreateButtons = nil
 			end
 			
-			if v.fixShowMana then
-				Healium_UpdateManaBarVisibility(v)
-				v.fixShowMana = nil
+			if v.fixLayout then
+				v.fixLayout = nil
+				Healium_ApplyBarLayout(v)
 			end
 		end
 		

@@ -223,7 +223,7 @@ ns.FrameLayouts = SavedList({
 	end,
 	fromWhat = "your current frame layout",
 	loadPrompt = function(name)
-		return "Load the frame layout '" .. name .. "'? This will change frame positions, visibility, and scale."
+		return "Load the frame layout '" .. name .. "'? This will change frame positions, visibility, scale, and bar sizes."
 	end,
 	deletePrompt = "This will not move or hide any frames.",
 	loaded = function(name) return "Loaded '" .. name .. "'." end,
