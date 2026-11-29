@@ -1,0 +1,5 @@
+.DS_Store
+.env
+release/
+dist/
+original/*.zip
