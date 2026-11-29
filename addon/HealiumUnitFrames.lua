@@ -1,4 +1,5 @@
 -- Unit Frames Code
+local _, ns = ...
 local PartyFrame = nil
 local PetsFrame = nil
 local MeFrame = nil
@@ -402,6 +403,7 @@ end
 local function CreateButton(ButtonName,ParentFrame,xoffset)
 	local button = CreateFrame("Button", ButtonName, ParentFrame, "HealiumHealButtonTemplate")
 	button:SetPoint("LEFT", ParentFrame, "RIGHT", xoffset, 0)
+	ns.UI.HealButton(button)
 	return button
 end
 
@@ -483,6 +485,7 @@ local function CreateUnitFrame(FrameName, Caption, IsPet, Group)
 	local uf = CreateFrame("Frame", FrameName, UIParent, "HealiumUnitFrameTemplate")
 	table.insert(UnitFrames, uf) 	
 	uf.CaptionBar.Caption:SetText(Caption)
+	ns.UI.UnitFrame(uf)
 	UpdateCloseButton(uf)	
 	UpdateHideCaption(uf)
 	return uf
@@ -768,6 +771,7 @@ function HealiumUnitFrames_ShowHideFrame(frame, show)
 end
 
 function HealiumUnitFrames_Button_OnLoad(frame)
+	ns.UI.UnitButton(frame)
 	frame.buttons = { }
 	frame:RegisterForClicks("AnyUp", "AnyDown")	
 	frame.PredictBar:SetShown(Healium.ShowIncomingHeals and true or false)
