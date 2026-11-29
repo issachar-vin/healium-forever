@@ -101,15 +101,15 @@ local HealiumDefaults = {
   ShowWeakenedSoul = true,						-- Priests: show Weakened Soul once Power Word: Shield is gone, and its timer on the PW:S button
 }
 
--- Bar colours, { r, g, b, a }. The defaults are Healium's original colours; the
--- backgrounds start fully transparent so nothing changes until the player picks one.
+-- Bar colours, { r, g, b, a }. The defaults are Healium's original colours: no health
+-- bar background, and a red background behind the mana bar.
 Healium_DefaultColors = {
   HealthFill = { 0, 1, 0, 1 },
   HealthBackground = { 0, 0, 0, 0 },
   IncomingHeals = { 0, 0.45, 0.25, 1 },
   Absorb = { 1, 1, 1, 0.8 },
   ManaFill = { 0, 0, 1, 1 },
-  ManaBackground = { 0, 0, 0, 0 },
+  ManaBackground = { 1, 0, 0, 1 },
 }
 
 function Healium_DeepCopy(object)

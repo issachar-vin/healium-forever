@@ -239,7 +239,7 @@
 				<Size x="5" y="24"/>
 				<Layers>
 					<Layer level="BACKGROUND">
-						<Texture>
+						<Texture parentKey="Background">
 							<Color r="1.0" g="0.0" b="0.0"/>					
 						</Texture>
 					</Layer>						
