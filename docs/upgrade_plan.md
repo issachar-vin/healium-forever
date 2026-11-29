@@ -294,7 +294,7 @@ Used by CI. It can also run locally (`make release`), but locally it asks for co
    - Options:
      - Keep the folder and SavedVariables name `Healium`: existing settings carry over. CurseForge or WowUp may overwrite it with upstream Healium. It also can't be a separate CurseForge project, because the "Healium" name is taken.
      - Rename it to `HealiumForever`: it's safe from updaters, but settings start fresh, and running both together must be prevented.
-   - **Decided:** rename to **Healium Forever** (folder `HealiumForever`), plus a one-time import of the old `Healium` / `HealiumGlobal` tables if they're present.
+   - **Decided:** rename to **Healium Forever** (folder `HealiumForever`), keeping the SavedVariables names `Healium` / `HealiumGlobal`. An automatic import isn't possible: the game loads saved settings from a file named after the addon folder (`HealiumForever.lua`), so the fork never sees `Healium.lua`. The README tells players to copy the file once instead, as WhisperInfo's does.
 2. **Scope.**
    - **Decided: Forever only.**
      - The fork ships one TOC, built from `Healium_Camelot.toc`.

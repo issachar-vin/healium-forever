@@ -1,0 +1,36 @@
+name: CI
+
+# Lint and tests. Required to pass before a pull request can merge (branch
+# protection requires the "test" check), and run again by release.yml before
+# anything is published.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels its older, now-stale run.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua 5.1 (the version WoW runs) and linters
+        run: |
+          sudo apt-get update && sudo apt-get install -y lua5.1 lua-check shellcheck
+          mkdir -p "$HOME/.local/bin"
+          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7 "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: make lint
+
+      - name: Test
+        run: make test LUA=lua5.1
