@@ -270,6 +270,11 @@ function forever.Divider(parent)
 	return t
 end
 
+-- Unit frames: the XML already draws Healium's own look, which is this style's.
+function forever.UnitFrame() end
+function forever.UnitButton() end
+function forever.HealButton() end
+
 ---------------- Blizzard (Retail): retail's window frame where the client has it
 -- On the Forever client retail's art names draw Forever art, so this looks like
 -- WoW Forever there until the retail art is mapped.
@@ -290,6 +295,18 @@ function blizzard.Window(name, w, h, titleText, strata)
 	title:SetText(titleText)
 	f.title = title
 	return f
+end
+
+-- A plain dark caption with a thin grey border. The bars keep Healium's texture: a
+-- retail bar file missing from the Forever client would draw nothing.
+function blizzard.UnitFrame(uf)
+	Backdrop(uf.CaptionBar, {
+		bgFile = "Interface\\Buttons\\WHITE8X8",
+		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		edgeSize = 12,
+		insets = { left = 3, right = 3, top = 3, bottom = 3 },
+	}, 0, 0, 0, 0.75)
+	uf.CaptionBar:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
 end
 
 ---------------- Classic WoW UI: the original dialog frames, red buttons and checkboxes
@@ -351,6 +368,16 @@ end
 
 function classic.Panel(frame, alpha)
 	Backdrop(frame, DIALOG_BACKDROP, 1, 1, 1, alpha or 1)
+end
+
+-- the original dialog background with the gold-trimmed border
+function classic.UnitFrame(uf)
+	Backdrop(uf.CaptionBar, {
+		bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+		edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+		tile = true, tileSize = 32, edgeSize = 16,
+		insets = { left = 5, right = 5, top = 5, bottom = 5 },
+	}, 1, 1, 1, 1)
 end
 
 ---------------- EllesmereUI: flat dark panels and hairline borders
@@ -570,6 +597,43 @@ end
 
 function eui.Divider(parent)
 	return Fill(parent, "ARTWORK", 1, 1, 1, LOOK.line)
+end
+
+-- Unit frames: flat bars, 1px hairlines and EllesmereUI's font. The threat and debuff
+-- borders keep their colours; only their art changes.
+local FLAT = "Interface\\Buttons\\WHITE8X8"
+local HAIRLINE = { bgFile = FLAT, edgeFile = FLAT, edgeSize = 1, insets = { left = 0, right = 0, top = 0, bottom = 0 } }
+
+local function EuiFontString(fs, size)
+	fs:SetFont(EuiFont(), size, "")
+	fs:SetShadowOffset(1, -1)
+	fs:SetShadowColor(0, 0, 0, 0.8)
+end
+
+function eui.UnitFrame(uf)
+	Backdrop(uf.CaptionBar, HAIRLINE, LOOK.bg[1], LOOK.bg[2], LOOK.bg[3], 0.95)
+	uf.CaptionBar:SetBackdropBorderColor(1, 1, 1, LOOK.edge)
+	EuiFontString(uf.CaptionBar.Caption, 12)
+	uf.CaptionBar.Caption:SetTextColor(unpack(eui.accent))
+end
+
+function eui.UnitButton(button)
+	Backdrop(button, HAIRLINE, 0, 0, 0, 0.5)
+	button:SetBackdropBorderColor(1, 1, 1, LOOK.edge)
+	button.HealthBar:SetStatusBarTexture(FLAT)
+	button.PredictBar:SetStatusBarTexture(FLAT)
+	button.ManaBar:SetStatusBarTexture(FLAT)
+	EuiFontString(button.HealthBar.name, 10)
+	EuiFontString(button.HealthBar.HPText, 10)
+	Backdrop(button.AggroBar, { edgeFile = FLAT, edgeSize = 2 }, 0, 0, 0, 0)
+	Backdrop(button.CurseBar, { edgeFile = FLAT, edgeSize = 2 }, 0, 0, 0, 0)
+end
+
+-- cropped icon edges and a hairline border
+function eui.HealButton(button)
+	button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	Outline(button, LOOK.edge)
+	Backdrop(button.CurseBar, { edgeFile = FLAT, edgeSize = 2 }, 0, 0, 0, 0)
 end
 
 for _, kit in pairs(KITS) do
