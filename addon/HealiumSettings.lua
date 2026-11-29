@@ -518,6 +518,20 @@ local function BuildLayouts(page, content)
 	})
 end
 
+local function BannerOn() return Healium.ShowManaBanner end
+
+local function BuildAlerts(page)
+	page:Heading("Mana Banner")
+	page:Note("While you're in a group, a banner shows LOW MANA under 20% mana and OOM under 10%. Click it to tell your party: left-click for low mana, right-click for out of mana. You can also bind both to keys under Options > Keybindings > Healium Forever.")
+	page:Note("WoW Forever doesn't let addons read your mana or talk in chat on their own, so the banner can't post for you; the click or key press is what sends the message. The message includes your mana numbers when the game allows it.")
+	page:Check(Setting("ShowManaBanner", "Show mana banner", "Shows the LOW MANA / OOM banner while you're in a group.", Healium_UpdateManaBanner))
+	page:Check(Setting("ShowManaBannerPercent", "Show mana percentage", "Shows your mana percentage on the banner.", Healium_UpdateManaBanner,
+		{ indent = 1, enabledIf = BannerOn }))
+	page:Check(Setting("ManaBannerUnlocked", "Unlock banner to move it", "Shows the banner so you can drag it into place. Lock it again when you're done.", Healium_UpdateManaBanner,
+		{ indent = 1, enabledIf = BannerOn }))
+	page:Button("Reset banner position", 200, Healium_ResetManaBanner)
+end
+
 local function BuildAbout(page)
 	page:Heading("About " .. Healium_AddonColoredName)
 	page:Note(Healium_AddonColoredName .. Healium_Version)
@@ -532,6 +546,7 @@ local PAGES = {
 	{ title = "Buttons", build = BuildButtons },
 	{ title = "Buffs & Debuffs", build = BuildBuffs },
 	{ title = "Frames", build = BuildFrames },
+	{ title = "Alerts", build = BuildAlerts },
 	{ title = "Button Profiles", build = BuildProfiles },
 	{ title = "Frame Layouts", build = BuildLayouts },
 	{ title = "About", build = BuildAbout },

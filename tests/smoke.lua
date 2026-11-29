@@ -300,7 +300,8 @@ WorldFrame = NewObject("Frame", "WorldFrame")
 
 function GetBuildInfo() return "1.60.1", "70755", "Nov 1 2026", 16001 end
 function InCombatLockdown() return inCombat end
-function issecretvalue() return false end
+local fakeMana, secretMana = 500, false
+function issecretvalue(value) return secretMana and value == fakeMana end
 function GetTime() return os.clock() end
 function GetCursorPosition() return 100, 100 end
 local shiftDown = false
@@ -321,7 +322,7 @@ function UnitHealth() return 800 end
 function UnitHealthMax() return 1000 end
 function UnitHealthPercent() return 80 end
 function UnitGetIncomingHeals() return 0 end
-function UnitPower() return 500 end
+function UnitPower() return fakeMana end
 function UnitPowerMax() return 1000 end
 function UnitPowerPercent() return 50 end
 function UnitPowerType() return 0, "MANA" end
@@ -429,6 +430,11 @@ Settings = setmetatable({
 	RegisterCanvasLayoutSubcategory = function(_, panel, name) return { ID = name }, {} end,
 	RegisterAddOnCategory = function() end,
 	OpenToCategory = function() end,
+}, { __index = function() return Stub end })
+
+local sentChat = {}
+C_ChatInfo = setmetatable({
+	SendChatMessage = function(text, channel) table.insert(sentChat, channel .. ": " .. text) end,
 }, { __index = function() return Stub end })
 
 -- UIDropDownMenu.lua is Blizzard's dropdown code, vendored unchanged, and needs its
@@ -587,6 +593,33 @@ local ok, err = xpcall(function()
 	Expect("shield slot hidden", tostring(slots.shield:GetAlpha()), "0")
 	Expect("button swipe hidden", tostring(slots.swipe:GetAlpha()), "0")
 	Healium.ShowWeakenedSoul = true
+
+	-- Mana banner with readable mana: hidden above 20%, LOW MANA under 20%, OOM under 10%;
+	-- the announce sends the exact copy with the numbers.
+	local banner = rawget(_G, "HealiumManaBanner")
+	local function Mana(value)
+		fakeMana = value
+		banner:GetScript("OnEvent")(banner, "UNIT_POWER_UPDATE", "player", "MANA")
+		return banner:GetAlpha() .. "/" .. banner.low:GetAlpha() .. "/" .. banner.oom:GetAlpha()
+	end
+	Expect("banner at 50%", Mana(500), "0/0/0")
+	Expect("banner at 15%", Mana(150), "1/1/0")
+	Expect("banner at 5%", Mana(50), "1/0/1")
+	sentChat = {}
+	Healium_AnnounceMana("LOW")
+	Healium_AnnounceMana("OOM")
+	Expect("low announce", sentChat[1], "INSTANCE_CHAT: Mana getting low 5% | 50 / 1000")
+	Expect("oom announce", sentChat[2], "INSTANCE_CHAT: OOM - Don't pull, I need to drink! 5% | 50 / 1000")
+
+	-- Secret mana: the announce drops the numbers, and without the curve API the banner
+	-- turns itself off instead of erroring.
+	secretMana = true
+	sentChat = {}
+	Healium_AnnounceMana("OOM")
+	Expect("secret oom announce", sentChat[1], "INSTANCE_CHAT: OOM - Don't pull, I need to drink!")
+	Mana(50)
+	assert(not banner:IsShown(), "banner should turn off when it can't read mana")
+	secretMana, fakeMana = false, 500
 
 	-- The minimap button's clicks: menu, toggle frames (shift), settings (right).
 	local minimap = rawget(_G, "LibDBIcon10_HealiumForever")
