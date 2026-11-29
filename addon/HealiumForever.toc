@@ -23,6 +23,7 @@ HealiumProbe.lua
 HealiumStyles.lua
 HealiumSavedLists.lua
 HealiumSettings.lua
+HealiumManaAlert.lua
 HealiumMinimapButton.lua
 HealiumMenu.lua
 Healium.xml

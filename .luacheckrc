@@ -11,6 +11,8 @@ ignore = {
 
 -- Globals the addon defines (shared between its files and with the game).
 globals = {
+	"BINDING_HEADER_HEALIUMFOREVER", "BINDING_NAME_HEALIUMFOREVER_ANNOUNCE_LOW", "BINDING_NAME_HEALIUMFOREVER_ANNOUNCE_OOM",
+	"Healium_AnnounceMana", "Healium_CreateManaBanner", "Healium_ResetManaBanner", "Healium_UpdateManaBanner",
 	"Healium_ApplyBarLayout", "Healium_UpdateBarLayout",
 	"ClickCastFrames", "CureName", "Healium", "HealiumDropDownButton", "HealiumDropDownButtonIcon",
 	"HealiumGlobal", "HealiumMenu", "HealiumUnitFrames_Button_OnAttributeChanged",
@@ -62,6 +64,7 @@ globals = {
 
 -- Game API and constants the addon reads.
 read_globals = {
+	"C_CurveUtil", "LE_PARTY_CATEGORY_INSTANCE",
 	"ACCEPT", "AnchorUtil", "AuraUtil", "BackdropTemplateMixin", "ButtonFrameTemplate_HideButtonBar",
 	"ButtonFrameTemplate_HidePortrait", "CANCEL", "CLASS_ICON_TCOORDS", "C_AddOns", "C_ChatInfo",
 	"C_CurveUtil", "C_Item", "C_Secrets", "C_Spell", "C_SpellBook", "C_Timer", "C_XMLUtil",

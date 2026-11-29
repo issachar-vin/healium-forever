@@ -4,13 +4,13 @@ An **unofficial** World of Warcraft: Forever fork of [Healium](https://www.curse
 
 Healium is by **Engee** and is based on **FB Healbox** by **Dourd**. All rights to the original code belong to its authors. This fork is not affiliated with or endorsed by them.
 
-Healium gives you up to 15 customisable heal buttons next to each party or raid member's name. This fork keeps every Healium feature and adds the following, which are in development (see [docs/upgrade_plan.md](docs/upgrade_plan.md)):
-- a minimap button that EllesmereUI's button drawer collects
-- UI styles that match EllesmereUI (WoW Forever, EllesmereUI, Classic, Blizzard)
-- its own settings window
-- configurable health and mana bar sizes, and a horizontal mana bar option
-- Weakened Soul tracking for priests
-- a low-mana banner with a one-key party announce
+Healium gives you up to 15 customisable heal buttons next to each party or raid member's name. This fork keeps every Healium feature and adds (see [docs/upgrade_plan.md](docs/upgrade_plan.md)):
+- **Minimap button** that EllesmereUI's button drawer collects. Left-click: menu. Shift-left-click: show or hide frames. Right-click: settings. Drag: move it.
+- **UI styles** matching EllesmereUI's: WoW Forever (default), EllesmereUI, Classic WoW UI and Blizzard (Retail). They apply to the settings window and the unit frames, after a reload.
+- **Its own settings window**, with a button under Options > AddOns that opens it.
+- **Bar sizes:** health bar width and height, and a mana bar that can be vertical (Healium's original) or horizontal, with its own size.
+- **Weakened Soul** for priests: once Power Word: Shield falls off a player, Weakened Soul shows in its place until you can shield them again, and its timer shows on your PW:S button.
+- **Mana banner:** LOW MANA under 20% and OOM under 10% while you're in a group. Click it, or press a key (Options > Keybindings > Healium Forever), to tell your party. WoW Forever doesn't let addons read your mana or post in chat on their own, so the click or key press sends the message.
 
 ## Install
 

@@ -93,6 +93,9 @@ local HealiumDefaults = {
   HealthBarHeight = 24,							-- Height of the health bar
   ManaBarOrientation = "VERTICAL",				-- "VERTICAL": mana bar left of the health bar; "HORIZONTAL": under it
   ManaBarThickness = 5,							-- Mana bar width when vertical, height when horizontal
+  ShowManaBanner = true,						-- Show the LOW MANA / OOM banner while in a group
+  ShowManaBannerPercent = true,					-- Show your mana percentage on the banner
+  ManaBannerUnlocked = false,					-- Show the banner and let it be dragged
   ShowWeakenedSoul = true,						-- Priests: show Weakened Soul once Power Word: Shield is gone, and its timer on the PW:S button
 }
 
@@ -1304,6 +1307,7 @@ local function RefreshUIFromSettings()
 	Healium_UpdateShowRole()
 	Healium_UpdateUnitNames()
 	Healium_UpdateShowMinimapButton()
+	Healium_UpdateManaBanner()
 	Healium_UpdateCloseButtons()
 	Healium_UpdateHideCaptions()
 	Healium_UpdateEnableClique()
@@ -1541,6 +1545,7 @@ function Healium_OnEvent(frame, event, ...)
 		Healium_CreateMiniMapButton()
 		Healium_UpdateShowMinimapButton()
 		Healium_CreateConfigPanel(HealiumClass, Healium_Version)
+		Healium_CreateManaBanner()
 		Healium_InitSlashCommands()
 		Healium_InitMenu()		
 		Healium_CreateUnitFrames()

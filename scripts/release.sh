@@ -13,6 +13,8 @@ if [ -f .env ]; then
 fi
 
 ADDON=HealiumForever
+# The version comes from tags; a local clone may not have the latest ones yet.
+git fetch --tags --quiet
 version=$(scripts/version.sh)
 tag=v$version
 sha=$(git rev-parse HEAD)

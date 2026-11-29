@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="HEALIUMFOREVER_ANNOUNCE_LOW" header="HEALIUMFOREVER" category="ADDONS">
+		Healium_AnnounceMana("LOW")
+	</Binding>
+	<Binding name="HEALIUMFOREVER_ANNOUNCE_OOM" category="ADDONS">
+		Healium_AnnounceMana("OOM")
+	</Binding>
+</Bindings>
