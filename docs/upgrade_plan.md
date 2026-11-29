@@ -86,7 +86,7 @@ This comes from `EUI_Minimap_Buttons.lua` and `EUI_Minimap_Flyout.lua`.
 - Register a LibDataBroker launcher named `HealiumForever`. LibDBIcon creates `LibDBIcon10_HealiumForever`, which is a standard 31x31 minimap button.
 - That gives the same handling as every other LibDBIcon addon:
   - Left-drag moves the button around the minimap edge, which is LibDBIcon's built-in drag.
-  - The position is saved in `HealiumGlobal.minimap` (LibDBIcon's `{ hide, minimapPos }` table).
+  - The position is saved per character in `Healium.MinimapIcon` (LibDBIcon's `{ hide, minimapPos }` table), next to the existing per-character `ShowMinimapButton` setting.
   - Showing and hiding go through `LibDBIcon:Show/Hide`.
 - When EllesmereUI collects the button, it switches off LibDBIcon's drag on it (`RegisterForDrag()`), so dragging can't pull it out of the grid. It keeps its cell in the grid, and EllesmereUI's Shift-drag applies if the button is left on the row.
 - Rules, so we never fight EllesmereUI:

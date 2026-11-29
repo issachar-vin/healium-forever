@@ -189,8 +189,8 @@ local function HealiumMenu_InitializeDropDown(frame,level)
 				isTitle = 1,
 				notCheckable = 1,
 			},
-			{ -- Config Panel
-				text = Healium_AddonName .. " Config Panel",
+			{ -- Settings
+				text = "Open Settings",
 				func = Healium_ShowConfigPanel,
 				notCheckable = 1,
 			},
@@ -434,7 +434,9 @@ local function HealiumMenu_InitializeDropDown(frame,level)
 end
 
 function Healium_InitMenu()
-	HealiumMenu = CreateFrame("Frame", "HealiumOptionsMenu", Healium_MMButton, "Lib_UIDropDownMenuTemplate") 
-	HealiumMenu:SetPoint("TOP", Healium_MMButton, "BOTTOM")
+	-- Not parented to the minimap button: button collectors move and hide that.
+	-- The menu opens anchored to whatever frame was clicked.
+	HealiumMenu = CreateFrame("Frame", "HealiumOptionsMenu", UIParent, "Lib_UIDropDownMenuTemplate")
+	HealiumMenu:Hide()
 	Lib_UIDropDownMenu_Initialize(HealiumMenu, HealiumMenu_InitializeDropDown, "MENU");
 end
