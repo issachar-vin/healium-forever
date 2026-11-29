@@ -662,11 +662,22 @@ function Healium_UpdateShowRaidIcons()
 	Healium_UpdateRaidIcons()
 end
 
+-- LibDBIcon's Show and Refresh re-anchor the button to the minimap, which would pull
+-- it out of a button collector's grid, so they only run when something changed.
 function Healium_UpdateShowMinimapButton()
+	local icon = LibStub("LibDBIcon-1.0")
+	if Healium_MMButton.db ~= Healium.MinimapIcon then
+		-- "/hlm reset all" replaced the settings table
+		icon:Refresh(Healium_AddonFolder, Healium.MinimapIcon)
+	end
+
+	Healium.MinimapIcon.hide = not Healium.ShowMinimapButton
 	if Healium.ShowMinimapButton then
-		Healium_MMButton:Show()
+		if not Healium_MMButton:IsShown() then
+			icon:Show(Healium_AddonFolder)
+		end
 	else
-		Healium_MMButton:Hide()
+		icon:Hide(Healium_AddonFolder)
 	end
 end
 
@@ -1248,6 +1259,11 @@ local function InitVariables()
 	
 	if Healium.Profiles == nil then
 		Healium.Profiles = { }
+	end
+
+	-- LibDBIcon's saved state for the minimap button: { hide, minimapPos }
+	if Healium.MinimapIcon == nil then
+		Healium.MinimapIcon = { }
 	end
 
 	-- Healium.Profiles may exist at this point, but may not be fully inited

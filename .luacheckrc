@@ -3,7 +3,7 @@
 -- here is reported, which catches typos; add real WoW API names as new code needs them.
 std = "lua51"
 max_line_length = false
-exclude_files = { "original/**", "release/**", "addon/UIDropDownMenu.lua" }
+exclude_files = { "original/**", "release/**", "addon/UIDropDownMenu.lua", "addon/libs/**" }
 ignore = {
 	"212", -- unused arguments: normal in WoW script and event callbacks
 	"61.", "621", -- whitespace and indentation: the upstream Healium code mixes tabs and spaces
@@ -69,6 +69,7 @@ globals = {
 
 -- Game API and constants the addon reads.
 read_globals = {
+	"LibStub",
 	"ACCEPT", "AnchorUtil", "AuraUtil", "BackdropTemplateMixin", "CANCEL", "CLASS_ICON_TCOORDS",
 	"C_AddOns", "C_ChatInfo", "C_CurveUtil", "C_Item", "C_Secrets", "C_Spell", "C_SpellBook",
 	"C_Timer", "C_XMLUtil", "ClearCursor", "CreateColor", "CreateFrame", "CurveConstants",

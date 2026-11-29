@@ -21,7 +21,12 @@ Stub = setmetatable({}, {
 	__call = function() return nil end,
 })
 
+-- Globals that start out nil in the game: libraries check for an existing copy, and
+-- the addon checks for optional addons.
+local NIL_GLOBALS = { LibStub = true, EllesmereUI = true, AddonCompartmentFrame = true }
+
 setmetatable(_G, { __index = function(_, key)
+	if NIL_GLOBALS[key] then return nil end
 	if type(key) == "string" and key:match("^Healium_") then
 		error("read of undefined global " .. key, 2)
 	end
@@ -291,7 +296,8 @@ function InCombatLockdown() return inCombat end
 function issecretvalue() return false end
 function GetTime() return os.clock() end
 function GetCursorPosition() return 100, 100 end
-function IsShiftKeyDown() return false end
+local shiftDown = false
+function IsShiftKeyDown() return shiftDown end
 function IsControlKeyDown() return false end
 function IsAltKeyDown() return false end
 function IsMouseButtonDown() return false end
@@ -344,6 +350,7 @@ function strtrim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 strupper, strlower, format, tinsert = string.upper, string.lower, string.format, table.insert
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 table.wipe = wipe
+function securecallfunction(fn, ...) return fn(...) end
 function securecall(fn, ...)
 	if type(fn) == "string" then fn = _G[fn] end
 	return fn(...)
@@ -490,8 +497,17 @@ local ok, err = xpcall(function()
 		Fire("PLAYER_TALENT_UPDATE")
 	end
 
+	-- Other frames (the libraries') get the events they registered for.
+	local function Broadcast(event, ...)
+		for i = 1, #objects do
+			local obj = objects[i]
+			if obj ~= eventFrame and obj._events[event] then FireScript(obj, "OnEvent", event, ...) end
+		end
+	end
+
 	Fire("ADDON_LOADED", "HealiumForever")
 	Fire("PLAYER_LOGIN")
+	Broadcast("PLAYER_LOGIN")
 	Events()
 
 	local slash = {
@@ -500,6 +516,22 @@ local ok, err = xpcall(function()
 		"probe", "probe chat", "probe aura", "probe aura", "probe clear", "nonsense",
 	}
 	for _, cmd in ipairs(slash) do SlashCmdList.HEALIUM(cmd) end
+
+	-- The minimap button's clicks: menu, toggle frames (shift), settings (right).
+	local minimap = rawget(_G, "LibDBIcon10_HealiumForever")
+	assert(minimap and minimap:GetParent() == Minimap, "minimap button missing")
+	assert(minimap:GetWidth() >= 20, "EllesmereUI only collects buttons at least 20 wide")
+	FireScript(minimap, "OnClick", "LeftButton")
+	FireScript(minimap, "OnClick", "RightButton")
+	shiftDown = true
+	FireScript(minimap, "OnClick", "LeftButton")
+	shiftDown = false
+	FireScript(minimap, "OnEnter")
+	FireScript(minimap, "OnLeave")
+	for _, show in ipairs({ false, true, true }) do
+		Healium.ShowMinimapButton = show
+		Healium_UpdateShowMinimapButton()
+	end
 
 	inCombat = true
 	Events()
@@ -517,7 +549,10 @@ local ok, err = xpcall(function()
 	local count = #objects
 	for i = 1, count do
 		local obj = objects[i]
-		for script, handlers in pairs(obj._scripts) do
+		-- Copied first: a handler may set new scripts on the same widget.
+		local scripts = {}
+		for script, handlers in pairs(obj._scripts) do scripts[script] = { unpack(handlers) } end
+		for script, handlers in pairs(scripts) do
 			if not skip[script] then
 				for _, fn in ipairs(handlers) do fn(obj, unpack(args[script] or {})) end
 			end
