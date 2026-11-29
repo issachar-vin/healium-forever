@@ -102,6 +102,8 @@ local methods = {
 	GetAttribute = function(self, name) return self._attributes[name] end,
 	SetChecked = function(self, checked) self._checked = checked end,
 	GetChecked = function(self) return self._checked end,
+	SetAlpha = function(self, alpha) self._alpha = alpha end,
+	GetAlpha = function(self) return self._alpha or 1 end,
 	SetValue = function(self, value)
 		if self._value == value then return end
 		self._value = value
@@ -256,18 +258,23 @@ templates.ButtonFrameTemplate = function(f) f.TitleContainer = { TitleText = New
 
 -- Aura Containers call initializeFrame for every slot and group frame they create.
 local auraMethods = {
+	SetAuraGroupCandidateFilters = function(self, key, filters) self._filters[key] = filters end,
+	SetAuraSlotCandidateFilters = function(self, key, filters) self._filters[key] = filters end,
 	AddAuraGroup = function(self, key, filter, options)
+		self._filters[key] = options and options.candidateFilters
 		local button = NewObject("Button", nil, self)
 		if options and options.initializeFrame then options.initializeFrame(button) end
 		return button
 	end,
 	AddAuraSlot = function(self, key, filter, options)
+		self._filters[key] = options and options.candidateFilters
 		local button = NewObject("Button", nil, self)
 		if options and options.initializeFrame then options.initializeFrame(button) end
 		return button
 	end,
 }
 templates.CustomAuraContainerTemplate = function(f)
+	f._filters = {}
 	for name, fn in pairs(auraMethods) do f[name] = fn end
 end
 
@@ -559,6 +566,27 @@ local ok, err = xpcall(function()
 
 	Healium.ManaBarOrientation, Healium.HealthBarWidth, Healium.HealthBarHeight, Healium.ManaBarThickness = "VERTICAL", 111, 24, 5
 	Healium_UpdateBarLayout()
+
+	-- Weakened Soul: with PW:S on a button, PW:S gets its own spot (out of the buff row)
+	-- with Weakened Soul under it and a swipe on the button; switched off, it all goes.
+	local profile = Healium_GetProfile()
+	Healium_SetProfileSpell(profile, 1, "Power Word: Shield", 1, 135940, nil)
+	Healium.ShowBuffs, Healium.ShowWeakenedSoul = true, true
+	Healium_RefreshAuraContainers()
+	local slots = assert(unit.WeakenedSoulSlots, "Weakened Soul slots missing")
+	local buffFilter = unit.BuffAuraContainer._filters.HealiumPlayerBuffs.includeSpellIDs
+	assert(not buffFilter[17], "PW:S should leave the buff row while its own spot shows it")
+	assert(unit.BuffAuraContainer._filters.HealiumWeakenedSoul.includeSpellIDs[6788], "Weakened Soul slot filter")
+	Expect("shield slot shown", tostring(slots.shield:GetAlpha()), "1")
+	Expect("button swipe shown", tostring(slots.swipe:GetAlpha()), "1")
+
+	Healium.ShowWeakenedSoul = false
+	Healium_RefreshAuraContainers()
+	buffFilter = unit.BuffAuraContainer._filters.HealiumPlayerBuffs.includeSpellIDs
+	assert(buffFilter[17], "PW:S should be back in the buff row")
+	Expect("shield slot hidden", tostring(slots.shield:GetAlpha()), "0")
+	Expect("button swipe hidden", tostring(slots.swipe:GetAlpha()), "0")
+	Healium.ShowWeakenedSoul = true
 
 	-- The minimap button's clicks: menu, toggle frames (shift), settings (right).
 	local minimap = rawget(_G, "LibDBIcon10_HealiumForever")

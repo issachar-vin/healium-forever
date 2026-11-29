@@ -131,6 +131,46 @@ local function SetVisualsAlpha(visuals, alpha)
 	for _, visual in ipairs(visuals) do visual:SetAlpha(alpha) end
 end
 
+-- Weakened Soul (priests): Power Word: Shield gets a fixed spot at the head of the buff
+-- row with Weakened Soul layered underneath it, so Weakened Soul shows once the shield
+-- is gone. Auras are secret in combat, so the layering does the "is the shield up?"
+-- check inside Blizzard's Aura Containers. The PW:S heal button also gets a Weakened
+-- Soul cooldown swipe.
+local WEAKENED_SOUL_SPELL_ID = 6788
+local POWER_WORD_SHIELD_SPELL_ID = 17
+local AURA_SIZE = 24
+local IsPriest = select(2, UnitClass("player")) == "PRIEST"
+
+-- The first heal button with Power Word: Shield on it, or nil.
+local function PowerWordShieldButton()
+	local profile = Healium_GetProfile()
+	local pwsName = C_Spell.GetSpellName(POWER_WORD_SHIELD_SPELL_ID)
+	if not profile or not pwsName then return end
+	for i = 1, profile.ButtonCount or 0 do
+		local spellType = profile.SpellTypes and profile.SpellTypes[i]
+		if (spellType == nil or spellType == Healium_Type_Spell) and profile.SpellNames[i] == pwsName then
+			return i
+		end
+	end
+end
+
+local function WeakenedSoulActive()
+	return IsPriest and Healium.ShowWeakenedSoul and PowerWordShieldButton() ~= nil
+end
+
+-- Every learned rank of Power Word: Shield applies its buff under that rank's spell ID.
+local function PowerWordShieldSpellIDs()
+	local ids = { [POWER_WORD_SHIELD_SPELL_ID] = true }
+	local pwsName = C_Spell.GetSpellName(POWER_WORD_SHIELD_SPELL_ID)
+	for catalogIndex, catalogName in ipairs(Healium_Spell.Name) do
+		if catalogName == pwsName then
+			local info = C_SpellBook.GetSpellBookItemInfo(Healium_Spell.ID[catalogIndex], Enum.SpellBookSpellBank.Player)
+			if info and info.spellID then ids[info.spellID] = true end
+		end
+	end
+	return ids
+end
+
 local function BuildPlayerBuffSpellFilter()
 	local includeSpellIDs = {}
 	local function IncludeSpellID(spellID)
@@ -167,6 +207,9 @@ local function BuildPlayerBuffSpellFilter()
 		end
 	end
 	for _, spellID in ipairs(SpecialPlayerBuffSpellIDs) do IncludeSpellID(spellID) end
+	if WeakenedSoulActive() then
+		for spellID in pairs(PowerWordShieldSpellIDs()) do includeSpellIDs[spellID] = nil end
+	end
 	return includeSpellIDs
 end
 
@@ -199,6 +242,68 @@ local function GetBuffAuraLayout()
 	}
 end
 
+-- A swipe-only Weakened Soul timer laid over the PW:S heal button. It must never take
+-- the button's clicks.
+local function InitializeWeakenedSoulSwipe(auraButton)
+	auraButton:SetSize(28, 28)
+	local icon = auraButton:CreateTexture(nil, "ARTWORK")
+	icon:SetAlpha(0)
+	auraButton:SetIcon(icon)
+	local cooldown = CreateFrame("Cooldown", nil, auraButton, "CooldownFrameTemplate")
+	cooldown:SetAllPoints(auraButton)
+	cooldown:SetHideCountdownNumbers(false)
+	auraButton:SetDurationCooldown(cooldown)
+	auraButton:EnableMouse(false)
+end
+
+local function AddWeakenedSoulSlots(frame, container)
+	local shield = container:AddAuraSlot("HealiumPowerWordShield", "HELPFUL|PLAYER", {
+		candidateFilters = { includeSpellIDs = PowerWordShieldSpellIDs() },
+		initializeFrame = InitializeBuffAuraButton,
+	})
+	local weakened = container:AddAuraSlot("HealiumWeakenedSoul", "HARMFUL", {
+		candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL_SPELL_ID] = true } },
+		initializeFrame = InitializeBuffAuraButton,
+	})
+	local swipe = container:AddAuraSlot("HealiumWeakenedSoulSwipe", "HARMFUL", {
+		candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL_SPELL_ID] = true } },
+		initializeFrame = InitializeWeakenedSoulSwipe,
+	})
+	-- Same spot, shield on top: while it's up it covers Weakened Soul.
+	for _, slot in ipairs({ shield, weakened }) do
+		slot:SetPoint("RIGHT", frame, "LEFT", -2, 0)
+	end
+	weakened:SetFrameLevel(container:GetFrameLevel() + 1)
+	shield:SetFrameLevel(container:GetFrameLevel() + 2)
+	frame.WeakenedSoulSlots = { shield = shield, weakened = weakened, swipe = swipe }
+end
+
+-- Places the Weakened Soul slots for the current settings and button setup. The rest of
+-- the buff row moves one icon further out while the PW:S spot is in use.
+local function UpdateWeakenedSoulSlots(frame)
+	local container, slots = frame.BuffAuraContainer, frame.WeakenedSoulSlots
+	local active = WeakenedSoulActive()
+	container:ClearAllPoints()
+	container:SetPoint("RIGHT", frame, "LEFT", (slots and active) and -(4 + AURA_SIZE) or -2, 0)
+	if not slots then return end
+
+	container:SetAuraSlotCandidateFilters("HealiumPowerWordShield", { includeSpellIDs = PowerWordShieldSpellIDs() })
+	local alpha = active and Healium.ShowBuffs and 1 or 0
+	slots.shield:SetAlpha(alpha)
+	slots.weakened:SetAlpha(alpha * 0.85)
+
+	local index = PowerWordShieldButton()
+	local button = index and frame.buttons and frame.buttons[index]
+	slots.swipe:ClearAllPoints()
+	if active and button then
+		slots.swipe:SetPoint("CENTER", button, "CENTER")
+		slots.swipe:SetAlpha(1)
+	else
+		slots.swipe:SetPoint("CENTER", frame, "CENTER")
+		slots.swipe:SetAlpha(0)
+	end
+end
+
 local function CreateBuffAuraContainer(frame, unit)
 	local ok, container = pcall(CreateFrame, "AuraContainer", nil, frame, "CustomAuraContainerTemplate")
 	if not ok or not container then return false end
@@ -218,6 +323,10 @@ local function CreateBuffAuraContainer(frame, unit)
 	})
 	container:SetEnabled(Healium.ShowBuffs and true or false)
 	frame.BuffAuraContainer = container
+	if IsPriest then
+		local slotsOK, err = pcall(AddWeakenedSoulSlots, frame, container)
+		if not slotsOK then Healium_DebugPrint("Weakened Soul slots unavailable: ", err) end
+	end
 	return true
 end
 
@@ -359,6 +468,7 @@ local function RefreshFrameAuraContainers(frame)
 		frame.BuffAuraContainer:SetAuraGroupCandidateFilters(BuffAuraGroupKey,
 			{ includeSpellIDs = BuildPlayerBuffSpellFilter() })
 		frame.BuffAuraContainer:SetEnabled(Healium.ShowBuffs and true or false)
+		UpdateWeakenedSoulSlots(frame)
 
 		local profile = Healium_GetProfile()
 		local allCureTypes = {}
