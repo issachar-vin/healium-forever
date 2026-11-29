@@ -477,38 +477,117 @@ function eui.Window(name, w, h, titleText, strata)
 	return f
 end
 
--- On/off switch in place of a checkbox; keeps the CheckButton calls
--- (SetChecked, GetChecked, Enable, Disable, .label) the settings code relies on.
+-- On/off switch in place of a checkbox, matching EllesmereUI's settings toggle: a 40x20
+-- pill with a 16px knob inset 2px, sliding in 0.075s. With EllesmereUI installed it uses
+-- EllesmereUI's own pill and circle art; otherwise the same shape is drawn with round
+-- masks. Keeps the CheckButton calls the settings code uses (SetChecked, GetChecked,
+-- Enable, Disable, .label).
+local TOGGLE_W, TOGGLE_H, KNOB_PAD, TOGGLE_ANIM = 40, 20, 2, 0.075
+local KNOB_SIZE = TOGGLE_H - 2 * KNOB_PAD
+local TRACK_OFF = { 0.267, 0.267, 0.267, 0.65 }
+local TRACK_ON_ALPHA = 0.75
+local KNOB_OFF = { 1, 1, 1, 0.5 }
+local KNOB_ON = { 1, 1, 1, 1 }
+local CIRCLE_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+
+local function Masked(parent, layer, w, h, left, right)
+	local t = parent:CreateTexture(nil, layer)
+	t:SetSize(w, h)
+	t:SetColorTexture(1, 1, 1, 1)
+	local mask = parent:CreateMaskTexture()
+	mask:SetTexture(CIRCLE_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetTexCoord(left, right, 0, 1)
+	mask:SetAllPoints(t)
+	t:AddMaskTexture(mask)
+	return t
+end
+
+-- A pill-shaped shape; returns a function that colours it.
+local function Pill(parent, layer, w, h)
+	if EllesmereUI and EllesmereUI.SetPillArt then
+		local t = parent:CreateTexture(nil, layer)
+		t:SetAllPoints(parent)
+		if pcall(EllesmereUI.SetPillArt, t, h) then
+			return function(r, g, b, a) t:SetVertexColor(r, g, b, a) end
+		end
+		t:Hide()
+	end
+	-- Two half circles and a rectangle, with no overlap, so a see-through colour stays even.
+	local half = h / 2
+	local leftCap = Masked(parent, layer, half, h, 0, 0.5)
+	leftCap:SetPoint("LEFT")
+	local rightCap = Masked(parent, layer, half, h, 0.5, 1)
+	rightCap:SetPoint("RIGHT")
+	local middle = parent:CreateTexture(nil, layer)
+	middle:SetColorTexture(1, 1, 1, 1)
+	middle:SetPoint("TOPLEFT", half, 0)
+	middle:SetPoint("BOTTOMRIGHT", -half, 0)
+	return function(r, g, b, a)
+		for _, t in ipairs({ leftCap, rightCap, middle }) do t:SetVertexColor(r, g, b, a) end
+	end
+end
+
+local function Circle(parent, layer, d)
+	if EllesmereUI and EllesmereUI.SetCircleArt then
+		local t = parent:CreateTexture(nil, layer)
+		t:SetSize(d, d)
+		if pcall(EllesmereUI.SetCircleArt, t, d) then return t end
+		t:Hide()
+	end
+	return Masked(parent, layer, d, d, 0, 1)
+end
+
+local function Lerp(a, b, p) return a + (b - a) * p end
+
 function eui.Check(parent, labelText, onClick)
 	local t = CreateFrame("Button", nil, parent)
-	t:SetSize(400, 22)
-	local track = Fill(t, "ARTWORK", 0.267, 0.267, 0.267, 1)
-	track:SetSize(28, 14)
-	track:SetPoint("LEFT", 2, 0)
-	local knob = Fill(t, "OVERLAY", 1, 1, 1, 1)
-	knob:SetSize(10, 10)
-	t.label = eui.Text(t, 12)
-	t.label:SetPoint("LEFT", track, "RIGHT", 10, 0)
+	t:SetSize(420, 26)
+	t.label = eui.Text(t, 14)
+	t.label:SetPoint("LEFT", 4, 0)
 	t.label:SetText(labelText)
 	Fill(t, "HIGHLIGHT", 1, 1, 1, 0.04):SetAllPoints()
 
+	local switch = CreateFrame("Frame", nil, t)
+	switch:SetSize(TOGGLE_W, TOGGLE_H)
+	switch:SetPoint("RIGHT", -4, 0)
+	switch:EnableMouse(false)
+	local paintTrack = Pill(switch, "BACKGROUND", TOGGLE_W, TOGGLE_H)
+	local knob = Circle(switch, "ARTWORK", KNOB_SIZE)
+
+	local progress, target = 0, 0
 	local function Paint()
-		local a = t:IsEnabled() and 1 or 0.35
+		local dim = t:IsEnabled() and 1 or 0.35
+		local r, g, b = unpack(eui.accent)
+		paintTrack(Lerp(TRACK_OFF[1], r, progress), Lerp(TRACK_OFF[2], g, progress), Lerp(TRACK_OFF[3], b, progress),
+			Lerp(TRACK_OFF[4], TRACK_ON_ALPHA, progress) * dim)
+		knob:SetVertexColor(Lerp(KNOB_OFF[1], KNOB_ON[1], progress), Lerp(KNOB_OFF[2], KNOB_ON[2], progress),
+			Lerp(KNOB_OFF[3], KNOB_ON[3], progress), Lerp(KNOB_OFF[4], KNOB_ON[4], progress) * dim)
 		knob:ClearAllPoints()
-		if t.checked then
-			track:SetColorTexture(eui.accent[1], eui.accent[2], eui.accent[3], a)
-			knob:SetPoint("RIGHT", track, "RIGHT", -2, 0)
-		else
-			track:SetColorTexture(0.267, 0.267, 0.267, a)
-			knob:SetPoint("LEFT", track, "LEFT", 2, 0)
-		end
-		knob:SetAlpha(a)
+		knob:SetPoint("TOPLEFT", switch, "TOPLEFT", floor(Lerp(KNOB_PAD, TOGGLE_W - KNOB_PAD - KNOB_SIZE, progress) + 0.5), -KNOB_PAD)
 	end
-	function t:SetChecked(on) self.checked = on and true or false; Paint() end
+	local function Animate(self, elapsed)
+		local step = elapsed / TOGGLE_ANIM
+		progress = target > progress and math.min(target, progress + step) or math.max(target, progress - step)
+		Paint()
+		if progress == target then self:SetScript("OnUpdate", nil) end
+	end
+
+	function t:SetChecked(on)
+		self.checked = on and true or false
+		target = self.checked and 1 or 0
+		progress = target
+		self:SetScript("OnUpdate", nil)
+		Paint()
+	end
 	function t:GetChecked() return self.checked end
 	t:HookScript("OnEnable", Paint)
 	t:HookScript("OnDisable", Paint)
-	t:SetScript("OnClick", function(self) self:SetChecked(not self.checked); onClick(self) end)
+	t:SetScript("OnClick", function(self)
+		self.checked = not self.checked
+		target = self.checked and 1 or 0
+		self:SetScript("OnUpdate", Animate)
+		onClick(self)
+	end)
 	Paint()
 	return t
 end
@@ -610,11 +689,26 @@ local function EuiFontString(fs, size)
 	fs:SetShadowColor(0, 0, 0, 0.8)
 end
 
+-- The caption bar's close button becomes the same dim "×" as the settings window's.
+local function FlatCloseButton(close)
+	for _, state in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
+		local clear = close["Clear" .. state .. "Texture"]
+		if clear then clear(close) else close["Set" .. state .. "Texture"](close, "") end
+	end
+	close:SetSize(24, 24)
+	local x = eui.Text(close, 16, LOOK.dim)
+	x:SetPoint("CENTER", 0, 1)
+	x:SetText("×")
+	close:HookScript("OnEnter", function() x:SetTextColor(1, 1, 1, 1) end)
+	close:HookScript("OnLeave", function() x:SetTextColor(1, 1, 1, LOOK.dim) end)
+end
+
 function eui.UnitFrame(uf)
 	Backdrop(uf.CaptionBar, HAIRLINE, LOOK.bg[1], LOOK.bg[2], LOOK.bg[3], 0.95)
 	uf.CaptionBar:SetBackdropBorderColor(1, 1, 1, LOOK.edge)
 	EuiFontString(uf.CaptionBar.Caption, 12)
 	uf.CaptionBar.Caption:SetTextColor(unpack(eui.accent))
+	FlatCloseButton(uf.CaptionBar.CloseButton)
 end
 
 function eui.UnitButton(button)
@@ -647,7 +741,12 @@ end
 
 ns.STYLES = STYLES
 ns.StyleByKey = StyleByKey
-ns.UseStyle = function(key) ns.UI = KITS[StyleByKey(key).key] end
+-- With EllesmereUI installed, the flat look uses EllesmereUI's current accent colour.
+ns.UseStyle = function(key)
+	ns.UI = KITS[StyleByKey(key).key]
+	local accent = _G.ELLESMERE_GREEN
+	if type(accent) == "table" and type(accent.r) == "number" then eui.accent = { accent.r, accent.g, accent.b } end
+end
 ns.AddTooltip = AddTooltip
 ns.LOOK = LOOK
 ns.UseStyle("forever")   -- until the saved choice loads

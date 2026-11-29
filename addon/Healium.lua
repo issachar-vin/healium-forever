@@ -96,7 +96,20 @@ local HealiumDefaults = {
   ShowManaBanner = true,						-- Show the LOW MANA / OOM banner while in a group
   ShowManaBannerPercent = true,					-- Show your mana percentage on the banner
   ManaBannerUnlocked = false,					-- Show the banner and let it be dragged
+  ShowAbsorbs = true,							-- Show shields (absorbs) on the health bar
+  RowSpacing = 0,								-- Gap between player rows in a frame
   ShowWeakenedSoul = true,						-- Priests: show Weakened Soul once Power Word: Shield is gone, and its timer on the PW:S button
+}
+
+-- Bar colours, { r, g, b, a }. The defaults are Healium's original colours; the
+-- backgrounds start fully transparent so nothing changes until the player picks one.
+Healium_DefaultColors = {
+  HealthFill = { 0, 1, 0, 1 },
+  HealthBackground = { 0, 0, 0, 0 },
+  IncomingHeals = { 0, 0.45, 0.25, 1 },
+  Absorb = { 1, 1, 1, 0.8 },
+  ManaFill = { 0, 0, 1, 1 },
+  ManaBackground = { 0, 0, 0, 0 },
 }
 
 function Healium_DeepCopy(object)
@@ -321,9 +334,9 @@ function Healium_OnLoad(frame)
 end
 
 
--- Sets the health bar color based on the unit's health ONLY
+-- Sets the health bar to its configured colour (green by default).
 local function UpdateHealthBar(frame)
-	frame.HealthBar:SetStatusBarColor(0,1,0,1) 
+	frame.HealthBar:SetStatusBarColor(unpack(Healium.Colors.HealthFill))
 end
 
 function Healium_UpdateClassColors()
@@ -430,6 +443,15 @@ function Healium_UpdateUnitHealth(unitName, NamePlate)
 		end
 	end
 	
+	if Healium.ShowAbsorbs and UnitGetTotalAbsorbs then
+		-- Secret in combat: only ever handed to the status bars, which clip it.
+		local absorb = UnitGetTotalAbsorbs(unitName)
+		for _, bar in ipairs(NamePlate.AbsorbBars) do
+			bar:SetMinMaxValues(0, MaxHealth)
+			bar:SetValue(absorb or 0)
+		end
+	end
+
 	if Healium.EnableDebufs and Healium.EnableDebufHealthbarColoring and NamePlate.hasDebuf then
 		NamePlate.HealthBar:SetStatusBarColor(NamePlate.debuffColor.r, NamePlate.debuffColor.g, NamePlate.debuffColor.b)	
 	elseif Healium.UseClassColors then
@@ -485,8 +507,7 @@ function Healium_UpdateUnitMana(unitName, NamePlate)
 	else
 		if not NamePlate.showingMana then
 			Healium_DebugPrint("Configuring manabar for " , unitName)
-			local powerColor = PowerBarColor["MANA"];
-			NamePlate.ManaBar:SetStatusBarColor( powerColor.r, powerColor.g, powerColor.b )
+			NamePlate.ManaBar:SetStatusBarColor(unpack(Healium.Colors.ManaFill))
 			NamePlate.showingMana = true				
 		end
 		NamePlate.ManaBar:SetMinMaxValues(0,MaxMana)
@@ -515,6 +536,36 @@ end
 
 function Healium_UpdateShowBuffs()
 	Healium_RefreshAuraContainers()
+end
+
+function Healium_UpdateShowAbsorbs()
+	-- pcall: registering an event this client doesn't have is an error.
+	if Healium.ShowAbsorbs then
+		pcall(HealiumFrame.RegisterEvent, HealiumFrame, "UNIT_ABSORB_AMOUNT_CHANGED")
+	else
+		pcall(HealiumFrame.UnregisterEvent, HealiumFrame, "UNIT_ABSORB_AMOUNT_CHANGED")
+	end
+
+	for _, frame in ipairs(Healium_Frames) do
+		for _, bar in ipairs(frame.AbsorbBars) do bar:SetShown(Healium.ShowAbsorbs and true or false) end
+		Healium_UpdateUnitHealth(frame.TargetUnit, frame)
+	end
+end
+
+-- Re-applies every configured bar colour to every unit button.
+function Healium_UpdateBarColors()
+	local colors = Healium.Colors
+	for _, frame in ipairs(Healium_Frames) do
+		frame.PredictBar:SetStatusBarColor(unpack(colors.IncomingHeals))
+		frame.HealthBackground:SetColorTexture(unpack(colors.HealthBackground))
+		frame.ManaBackground:SetColorTexture(unpack(colors.ManaBackground))
+		for _, bar in ipairs(frame.AbsorbBars) do bar:SetStatusBarColor(unpack(colors.Absorb)) end
+		frame.showingMana = nil -- forces the mana bar to recolour
+		if frame.TargetUnit then
+			Healium_UpdateUnitMana(frame.TargetUnit, frame)
+			Healium_UpdateUnitHealth(frame.TargetUnit, frame)
+		end
+	end
 end
 
 function Healium_UpdateShowIncomingHeals()
@@ -1247,6 +1298,13 @@ local function InitVariables()
 		Healium.Profiles = { }
 	end
 
+	Healium.Colors = Healium.Colors or { }
+	for key, color in pairs(Healium_DefaultColors) do
+		if Healium.Colors[key] == nil then
+			Healium.Colors[key] = Healium_DeepCopy(color)
+		end
+	end
+
 	-- LibDBIcon's saved state for the minimap button: { hide, minimapPos }
 	if Healium.MinimapIcon == nil then
 		Healium.MinimapIcon = { }
@@ -1255,7 +1313,7 @@ local function InitVariables()
 	-- Healium.Profiles may exist at this point, but may not be fully inited
 	local DefaultProfile = { 
 		ButtonCount = DefaultButtonCount,
-		PartyFrameOrder = "DEFAULT",
+		PartyFrameOrder = "TANK_HEALER_DPS",
 		SpellNames = { },
 		SpellIcons = { },
 		SpellTypes = { },
@@ -1301,6 +1359,9 @@ local function RefreshUIFromSettings()
 	Healium_UpdateOpaqueHealthbarBackgrounds()
 	Healium_UpdateShowMana()
 	Healium_UpdateShowIncomingHeals()
+	Healium_UpdateShowAbsorbs()
+	Healium_UpdateBarColors()
+	Healium_UpdateRowSpacing()
 	Healium_UpdateShowBuffs()
 	Healium_UpdateShowThreat()
 	Healium_UpdateShowRaidIcons()
@@ -1370,7 +1431,7 @@ function Healium_OnEvent(frame, event, ...)
 	-------------------------------------------------------------
 	-- [[ Update Unit Health Display Whenever Their HP Changes ]]
 	-------------------------------------------------------------
-    if (event == "UNIT_HEALTH") or (event == "UNIT_MAXHEALTH") or (event == "UNIT_HEAL_PREDICTION") or (event == "UNIT_HEALTH_FREQUENT")  then
+    if (event == "UNIT_HEALTH") or (event == "UNIT_MAXHEALTH") or (event == "UNIT_HEAL_PREDICTION") or (event == "UNIT_HEALTH_FREQUENT") or (event == "UNIT_ABSORB_AMOUNT_CHANGED") then
 --		if (not HealiumActive) then return 0 end
 		
 		if Healium_Units[arg1] then
@@ -1553,6 +1614,9 @@ function Healium_OnEvent(frame, event, ...)
 		Healium_UpdateClassColors()
 		Healium_UpdateShowMana()
 		Healium_UpdateShowIncomingHeals()
+		Healium_UpdateShowAbsorbs()
+		Healium_UpdateBarColors()
+		Healium_UpdateRowSpacing()
 		Healium_UpdateShowBuffs()
 		Healium_UpdateFriends()
 		Healium_UpdateShowThreat()

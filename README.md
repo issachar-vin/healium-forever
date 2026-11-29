@@ -9,7 +9,9 @@ Healium gives you up to 15 customisable heal buttons next to each party or raid 
 - **UI styles** matching EllesmereUI's: WoW Forever (default), EllesmereUI, Classic WoW UI and Blizzard (Retail). They apply to the settings window and the unit frames, after a reload.
 - **Its own settings window**, with a button under Options > AddOns that opens it.
 - **Bar sizes:** health bar width and height, and a mana bar that can be vertical (Healium's original) or horizontal, with its own size.
-- **Weakened Soul** for priests: once Power Word: Shield falls off a player, Weakened Soul shows in its place until you can shield them again, and its timer shows on your PW:S button.
+- **Bar colors** for the health bar, its background, incoming heals, shields, and the mana bar and its background, plus **row spacing**.
+- **Shields on the health bar**, drawn like EllesmereUI's unit frames: over missing health first, then over current health from the right end.
+- **Weakened Soul** for priests: shows as its own icon in the buff row next to your Power Word: Shield buff, until you can shield that player again.
 - **Mana banner:** LOW MANA under 20% and OOM under 10% while you're in a group. Click it, or press a key (Options > Keybindings > Healium Forever), to tell your party. WoW Forever doesn't let addons read your mana or post in chat on their own, so the click or key press sends the message.
 
 ## Install

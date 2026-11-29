@@ -150,7 +150,7 @@ local function ProbeAura()
 	auraFrame:SetBackdropColor(0, 0, 0, 0.8)
 	local label = auraFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	label:SetPoint("TOP", 0, -4)
-	label:SetText("probe: WS (left) / PW:S (right) on player")
+	label:SetText("probe: WS slot | WS group | PW:S slot")
 
 	local ok, container = pcall(CreateFrame, "AuraContainer", nil, auraFrame, "CustomAuraContainerTemplate")
 	if not ok or not container then
@@ -189,8 +189,17 @@ local function ProbeAura()
 	Log("AddAuraSlot HELPFUL includeSpellIDs PW:S", okPWS and "ok" or ("ERROR " .. tostring(pws)))
 	if okPWS then pws:SetPoint("RIGHT", auraFrame, "RIGHT", -20, -6) end
 
+	-- What the addon uses: Weakened Soul as an aura group, like the buff row.
+	local okGroup, group = pcall(container.AddAuraGroup, container, "ProbeWSGroup", "HARMFUL", {
+		maxFrameCount = 1,
+		candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL] = true } },
+		initializeFrame = InitIcon,
+		layout = { elementWidth = 32, elementHeight = 32, elementSpacing = 2, lineSpacing = 0 },
+	})
+	Log("AddAuraGroup HARMFUL includeSpellIDs 6788", okGroup and "ok" or ("ERROR " .. tostring(group)))
+
 	container:SetEnabled(true)
-	Log("aura", "test frame shown above the screen centre; /hlm probe aura toggles it")
+	Log("aura", "test frame shown above the screen centre (slots: WS left, PW:S right; group: WS in the middle); /hlm probe aura toggles it")
 end
 
 local subcommands = {

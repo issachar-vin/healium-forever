@@ -131,44 +131,31 @@ local function SetVisualsAlpha(visuals, alpha)
 	for _, visual in ipairs(visuals) do visual:SetAlpha(alpha) end
 end
 
--- Weakened Soul (priests): Power Word: Shield gets a fixed spot at the head of the buff
--- row with Weakened Soul layered underneath it, so Weakened Soul shows once the shield
--- is gone. Auras are secret in combat, so the layering does the "is the shield up?"
--- check inside Blizzard's Aura Containers. The PW:S heal button also gets a Weakened
--- Soul cooldown swipe.
+-- Weakened Soul (priests): Power Word: Shield stays a normal buff in the buff row, and
+-- Weakened Soul gets its own icon in the same row, from a second aura group. Auras are
+-- secret in combat, so Lua can't hide Weakened Soul while the shield is still up.
+local WEAKENED_SOUL_GROUP_KEY = "HealiumWeakenedSoul"
 local WEAKENED_SOUL_SPELL_ID = 6788
 local POWER_WORD_SHIELD_SPELL_ID = 17
-local AURA_SIZE = 24
+local NO_SPELL = { [0] = true } -- a filter that matches nothing
 local IsPriest = select(2, UnitClass("player")) == "PRIEST"
 
--- The first heal button with Power Word: Shield on it, or nil.
-local function PowerWordShieldButton()
+local function PowerWordShieldOnAButton()
 	local profile = Healium_GetProfile()
 	local pwsName = C_Spell.GetSpellName(POWER_WORD_SHIELD_SPELL_ID)
-	if not profile or not pwsName then return end
+	if not profile or not pwsName then return false end
 	for i = 1, profile.ButtonCount or 0 do
 		local spellType = profile.SpellTypes and profile.SpellTypes[i]
 		if (spellType == nil or spellType == Healium_Type_Spell) and profile.SpellNames[i] == pwsName then
-			return i
+			return true
 		end
 	end
+	return false
 end
 
-local function WeakenedSoulActive()
-	return IsPriest and Healium.ShowWeakenedSoul and PowerWordShieldButton() ~= nil
-end
-
--- Every learned rank of Power Word: Shield applies its buff under that rank's spell ID.
-local function PowerWordShieldSpellIDs()
-	local ids = { [POWER_WORD_SHIELD_SPELL_ID] = true }
-	local pwsName = C_Spell.GetSpellName(POWER_WORD_SHIELD_SPELL_ID)
-	for catalogIndex, catalogName in ipairs(Healium_Spell.Name) do
-		if catalogName == pwsName then
-			local info = C_SpellBook.GetSpellBookItemInfo(Healium_Spell.ID[catalogIndex], Enum.SpellBookSpellBank.Player)
-			if info and info.spellID then ids[info.spellID] = true end
-		end
-	end
-	return ids
+local function WeakenedSoulFilter()
+	local active = IsPriest and Healium.ShowWeakenedSoul and PowerWordShieldOnAButton()
+	return { includeSpellIDs = active and { [WEAKENED_SOUL_SPELL_ID] = true } or NO_SPELL }
 end
 
 local function BuildPlayerBuffSpellFilter()
@@ -207,9 +194,6 @@ local function BuildPlayerBuffSpellFilter()
 		end
 	end
 	for _, spellID in ipairs(SpecialPlayerBuffSpellIDs) do IncludeSpellID(spellID) end
-	if WeakenedSoulActive() then
-		for spellID in pairs(PowerWordShieldSpellIDs()) do includeSpellIDs[spellID] = nil end
-	end
 	return includeSpellIDs
 end
 
@@ -242,68 +226,6 @@ local function GetBuffAuraLayout()
 	}
 end
 
--- A swipe-only Weakened Soul timer laid over the PW:S heal button. It must never take
--- the button's clicks.
-local function InitializeWeakenedSoulSwipe(auraButton)
-	auraButton:SetSize(28, 28)
-	local icon = auraButton:CreateTexture(nil, "ARTWORK")
-	icon:SetAlpha(0)
-	auraButton:SetIcon(icon)
-	local cooldown = CreateFrame("Cooldown", nil, auraButton, "CooldownFrameTemplate")
-	cooldown:SetAllPoints(auraButton)
-	cooldown:SetHideCountdownNumbers(false)
-	auraButton:SetDurationCooldown(cooldown)
-	auraButton:EnableMouse(false)
-end
-
-local function AddWeakenedSoulSlots(frame, container)
-	local shield = container:AddAuraSlot("HealiumPowerWordShield", "HELPFUL|PLAYER", {
-		candidateFilters = { includeSpellIDs = PowerWordShieldSpellIDs() },
-		initializeFrame = InitializeBuffAuraButton,
-	})
-	local weakened = container:AddAuraSlot("HealiumWeakenedSoul", "HARMFUL", {
-		candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL_SPELL_ID] = true } },
-		initializeFrame = InitializeBuffAuraButton,
-	})
-	local swipe = container:AddAuraSlot("HealiumWeakenedSoulSwipe", "HARMFUL", {
-		candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL_SPELL_ID] = true } },
-		initializeFrame = InitializeWeakenedSoulSwipe,
-	})
-	-- Same spot, shield on top: while it's up it covers Weakened Soul.
-	for _, slot in ipairs({ shield, weakened }) do
-		slot:SetPoint("RIGHT", frame, "LEFT", -2, 0)
-	end
-	weakened:SetFrameLevel(container:GetFrameLevel() + 1)
-	shield:SetFrameLevel(container:GetFrameLevel() + 2)
-	frame.WeakenedSoulSlots = { shield = shield, weakened = weakened, swipe = swipe }
-end
-
--- Places the Weakened Soul slots for the current settings and button setup. The rest of
--- the buff row moves one icon further out while the PW:S spot is in use.
-local function UpdateWeakenedSoulSlots(frame)
-	local container, slots = frame.BuffAuraContainer, frame.WeakenedSoulSlots
-	local active = WeakenedSoulActive()
-	container:ClearAllPoints()
-	container:SetPoint("RIGHT", frame, "LEFT", (slots and active) and -(4 + AURA_SIZE) or -2, 0)
-	if not slots then return end
-
-	container:SetAuraSlotCandidateFilters("HealiumPowerWordShield", { includeSpellIDs = PowerWordShieldSpellIDs() })
-	local alpha = active and Healium.ShowBuffs and 1 or 0
-	slots.shield:SetAlpha(alpha)
-	slots.weakened:SetAlpha(alpha * 0.85)
-
-	local index = PowerWordShieldButton()
-	local button = index and frame.buttons and frame.buttons[index]
-	slots.swipe:ClearAllPoints()
-	if active and button then
-		slots.swipe:SetPoint("CENTER", button, "CENTER")
-		slots.swipe:SetAlpha(1)
-	else
-		slots.swipe:SetPoint("CENTER", frame, "CENTER")
-		slots.swipe:SetAlpha(0)
-	end
-end
-
 local function CreateBuffAuraContainer(frame, unit)
 	local ok, container = pcall(CreateFrame, "AuraContainer", nil, frame, "CustomAuraContainerTemplate")
 	if not ok or not container then return false end
@@ -324,8 +246,15 @@ local function CreateBuffAuraContainer(frame, unit)
 	container:SetEnabled(Healium.ShowBuffs and true or false)
 	frame.BuffAuraContainer = container
 	if IsPriest then
-		local slotsOK, err = pcall(AddWeakenedSoulSlots, frame, container)
-		if not slotsOK then Healium_DebugPrint("Weakened Soul slots unavailable: ", err) end
+		-- Separately guarded: buffs keep working if this client rejects the group.
+		local groupOK, err = pcall(container.AddAuraGroup, container, WEAKENED_SOUL_GROUP_KEY, "HARMFUL", {
+			maxFrameCount = 1,
+			candidateFilters = WeakenedSoulFilter(),
+			initializeFrame = InitializeBuffAuraButton,
+			layout = GetBuffAuraLayout(),
+		})
+		frame.HasWeakenedSoulGroup = groupOK
+		if not groupOK then Healium_DebugPrint("Weakened Soul aura group unavailable: ", err) end
 	end
 	return true
 end
@@ -468,7 +397,9 @@ local function RefreshFrameAuraContainers(frame)
 		frame.BuffAuraContainer:SetAuraGroupCandidateFilters(BuffAuraGroupKey,
 			{ includeSpellIDs = BuildPlayerBuffSpellFilter() })
 		frame.BuffAuraContainer:SetEnabled(Healium.ShowBuffs and true or false)
-		UpdateWeakenedSoulSlots(frame)
+		if frame.HasWeakenedSoulGroup then
+			frame.BuffAuraContainer:SetAuraGroupCandidateFilters(WEAKENED_SOUL_GROUP_KEY, WeakenedSoulFilter())
+		end
 
 		local profile = Healium_GetProfile()
 		local allCureTypes = {}
@@ -562,6 +493,7 @@ local function SetHeaderAttributes(frame)
 	frame:SetAttribute("template", "HealiumUnitFrames_ButtonTemplate")
 	frame:SetAttribute("templateType", "Button")
 	frame:SetAttribute("unitsPerColumn", 5) 
+	frame:SetAttribute("yOffset", -(Healium.RowSpacing or 0))
 end
 
 local function CreateHeader(TemplateName, FrameName, ParentFrame)
@@ -880,8 +812,78 @@ function HealiumUnitFrames_ShowHideFrame(frame, show)
 	end	
 end
 
+-- Shields (absorbs), drawn like EllesmereUI's unit frames: the shield first fills the
+-- missing health to the right of the health fill, and only the part that doesn't fit
+-- backfills over current health from the bar's right end. The absorb amount is secret
+-- in combat, so two clipped status bars do this split visually instead of Lua.
+local FLAT_TEXTURE = "Interface\\Buttons\\WHITE8X8"
+local ELLESMERE_SHIELD_TEXTURE = "Interface\\AddOns\\EllesmereUIUnitFrames\\Media\\shield.tga"
+
+local function ShieldTexture()
+	if C_AddOns.IsAddOnLoaded("EllesmereUIUnitFrames") then return ELLESMERE_SHIELD_TEXTURE, true end
+	return FLAT_TEXTURE, false
+end
+
+local function CreateShieldBars(frame)
+	local health = frame.HealthBar
+	local fill = health:GetStatusBarTexture()
+
+	local missingClip = CreateFrame("Frame", nil, health)
+	missingClip:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+	missingClip:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT")
+	missingClip:SetClipsChildren(true)
+	local forward = CreateFrame("StatusBar", nil, missingClip)
+	forward:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+
+	local currentClip = CreateFrame("Frame", nil, health)
+	currentClip:SetPoint("TOPLEFT", health, "TOPLEFT")
+	currentClip:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT")
+	currentClip:SetClipsChildren(true)
+	local overflow = CreateFrame("StatusBar", nil, currentClip)
+	overflow:SetPoint("TOPRIGHT", health, "TOPRIGHT")
+	overflow:SetReverseFill(true)
+
+	local texture, tiled = ShieldTexture()
+	for _, bar in ipairs({ forward, overflow }) do
+		bar:SetStatusBarTexture(texture)
+		if tiled then
+			local t = bar:GetStatusBarTexture()
+			t:SetHorizTile(true)
+			t:SetVertTile(true)
+		end
+		bar:SetMinMaxValues(0, 1)
+		bar:SetValue(0)
+		bar:SetShown(Healium.ShowAbsorbs and true or false)
+	end
+	frame.AbsorbBars = { forward, overflow }
+	frame.AbsorbClips = { missingClip, currentClip }
+
+	-- Names, health text and icons move above the shield so it never covers them.
+	local textLayer = CreateFrame("Frame", nil, health)
+	textLayer:SetAllPoints(health)
+	for _, region in ipairs({ health.name, health.HPText, health.RoleIcon, health.raidTargetIcon }) do
+		region:SetParent(textLayer)
+	end
+	frame.TextLayer = textLayer
+end
+
+local function CreateBarBackgrounds(frame)
+	frame.HealthBackground = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
+	frame.HealthBackground:SetPoint("TOPLEFT", frame.HealthBar, "TOPLEFT")
+	frame.HealthBackground:SetPoint("BOTTOMRIGHT", frame.HealthBar, "BOTTOMRIGHT")
+	frame.ManaBackground = frame.ManaBar:CreateTexture(nil, "BACKGROUND", nil, -6)
+	frame.ManaBackground:SetAllPoints(frame.ManaBar)
+	local colors = Healium.Colors
+	frame.HealthBackground:SetColorTexture(unpack(colors.HealthBackground))
+	frame.ManaBackground:SetColorTexture(unpack(colors.ManaBackground))
+	frame.PredictBar:SetStatusBarColor(unpack(colors.IncomingHeals))
+end
+
 function HealiumUnitFrames_Button_OnLoad(frame)
 	ns.UI.UnitButton(frame)
+	CreateBarBackgrounds(frame)
+	CreateShieldBars(frame)
+	for _, bar in ipairs(frame.AbsorbBars) do bar:SetStatusBarColor(unpack(Healium.Colors.Absorb)) end
 	frame.buttons = { }
 	frame:RegisterForClicks("AnyUp", "AnyDown")	
 	frame.PredictBar:SetShown(Healium.ShowIncomingHeals and true or false)
@@ -1383,6 +1385,7 @@ function Healium_CaptureFrameLayout()
 			HealthBarHeight = Healium.HealthBarHeight,
 			ManaBarOrientation = Healium.ManaBarOrientation,
 			ManaBarThickness = Healium.ManaBarThickness,
+			RowSpacing = Healium.RowSpacing,
 		},
 	}
 end
@@ -1399,6 +1402,7 @@ function Healium_ApplyFrameLayout(layout)
 	if layout.Bars then
 		for key, value in pairs(layout.Bars) do Healium[key] = value end
 		Healium_UpdateBarLayout()
+		Healium_UpdateRowSpacing()
 	end
 
 	for _, frame in ipairs(UnitFrames) do
@@ -1530,6 +1534,10 @@ function Healium_ApplyBarLayout(frame)
 	mana:SetShown(Healium.ShowMana and true or false)
 	health:SetSize(healthW, healthH)
 	frame.PredictBar:SetSize(healthW, healthH)
+	for _, bar in ipairs(frame.AbsorbBars) do bar:SetSize(healthW, healthH) end
+	local level = health:GetFrameLevel()
+	for _, clip in ipairs(frame.AbsorbClips) do clip:SetFrameLevel(level + 1) end
+	frame.TextLayer:SetFrameLevel(level + 3)
 	if frame.DebuffHealthAuraButton then frame.DebuffHealthAuraButton:SetSize(healthW, healthH) end
 	frame.CurseBar:SetSize(g.frameW + 4, g.frameH + 4)
 	frame.AggroBar:SetSize(g.frameW - 10, g.frameH - 8)
@@ -1541,6 +1549,17 @@ function Healium_ApplyBarLayout(frame)
 	end
 
 	Healium_UpdateUnitHealth(frame.TargetUnit, frame)
+end
+
+-- The gap between player rows. Header attributes are secure, so this waits for the end
+-- of combat (it only changes from settings, which close in combat).
+function Healium_UpdateRowSpacing()
+	if InCombatLockdown() then return end
+	for _, uf in ipairs(UnitFrames) do
+		if uf.hdr and not uf.hdr.isCustom then
+			uf.hdr:SetAttribute("yOffset", -Healium.RowSpacing)
+		end
+	end
 end
 
 -- Re-lays out every unit button and widens the frames' caption bars to match.
