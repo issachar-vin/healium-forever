@@ -855,7 +855,7 @@ function HealiumUnitFrames_Button_OnAttributeChanged(frame, name, value)
 			
 			table.insert(Healium_Units[newUnit], frame)
 
-			Healium_UpdateManaBarVisibility(frame) -- This is important to do here.
+			Healium_ApplyBarLayout(frame) -- This is important to do here.
 			Healium_UpdateUnitName(newUnit, frame)
 			Healium_UpdateUnitHealth(newUnit, frame)
 			Healium_UpdateUnitMana(newUnit, frame)
@@ -1264,6 +1264,12 @@ function Healium_CaptureFrameLayout()
 			Groups = Healium_DeepCopy(Healium.ShowGroupFrames or {}),
 		},
 		Positions = positions,
+		Bars = {
+			HealthBarWidth = Healium.HealthBarWidth,
+			HealthBarHeight = Healium.HealthBarHeight,
+			ManaBarOrientation = Healium.ManaBarOrientation,
+			ManaBarThickness = Healium.ManaBarThickness,
+		},
 	}
 end
 
@@ -1273,6 +1279,12 @@ function Healium_ApplyFrameLayout(layout)
 	if type(layout.Scale) == "number" then
 		Healium.Scale = layout.Scale
 		Healium_SetScale()
+	end
+
+	-- Layouts saved before bar sizes existed have no Bars and leave the bars alone.
+	if layout.Bars then
+		for key, value in pairs(layout.Bars) do Healium[key] = value end
+		Healium_UpdateBarLayout()
 	end
 
 	for _, frame in ipairs(UnitFrames) do
@@ -1337,6 +1349,96 @@ function Healium_UpdateEnableDebuffs()
 				end
 			end
 		end	
+	end
+end
+
+-- Bar layout. Healium's original geometry is the default: a 120x28 unit button with a
+-- 5-wide vertical mana bar at x=2 and a 111x24 health bar beside it. With the mana bar
+-- hidden, the health bar takes its space, as before.
+local BAR_PAD = 2
+
+local function BarGeometry()
+	local healthW, healthH = Healium.HealthBarWidth, Healium.HealthBarHeight
+	local thickness = Healium.ManaBarThickness
+	local horizontal = Healium.ManaBarOrientation == "HORIZONTAL"
+	local contentW, contentH
+	if horizontal then
+		contentW, contentH = healthW, healthH + 1 + thickness
+	else
+		contentW, contentH = thickness + healthW, healthH
+	end
+	-- Rows are never shorter than the 28-high heal buttons; the bars centre in taller rows.
+	local frameW = contentW + 2 * BAR_PAD
+	local frameH = math.max(contentH + 2 * BAR_PAD, NamePlateHeight)
+	return {
+		horizontal = horizontal,
+		frameW = frameW,
+		frameH = frameH,
+		top = -(frameH - contentH) / 2,
+	}
+end
+
+local function QueueLayout(frame)
+	if frame.fixLayout then return end
+	frame.fixLayout = true
+	table.insert(Healium_FixNameplates, frame)
+end
+
+-- Sizes and places one unit button's bars. The button itself is secure, so its size
+-- waits for the end of combat; the bars inside it can change any time.
+function Healium_ApplyBarLayout(frame)
+	local g = BarGeometry()
+	local health, mana = frame.HealthBar, frame.ManaBar
+	local thickness = Healium.ManaBarThickness
+	local healthW, healthH = Healium.HealthBarWidth, Healium.HealthBarHeight
+
+	health:ClearAllPoints()
+	mana:ClearAllPoints()
+	if g.horizontal then
+		mana:SetOrientation("HORIZONTAL")
+		mana:SetRotatesTexture(false)
+		health:SetPoint("TOPLEFT", frame, "TOPLEFT", BAR_PAD, g.top)
+		mana:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -1)
+		mana:SetSize(healthW, thickness)
+		if not Healium.ShowMana then healthH = healthH + 1 + thickness end
+	else
+		mana:SetOrientation("VERTICAL")
+		mana:SetRotatesTexture(true)
+		mana:SetPoint("TOPLEFT", frame, "TOPLEFT", BAR_PAD, g.top)
+		mana:SetSize(thickness, healthH)
+		if Healium.ShowMana then
+			health:SetPoint("TOPLEFT", mana, "TOPRIGHT")
+		else
+			health:SetPoint("TOPLEFT", frame, "TOPLEFT", BAR_PAD, g.top)
+			healthW = healthW + thickness
+		end
+	end
+	mana:SetShown(Healium.ShowMana and true or false)
+	health:SetSize(healthW, healthH)
+	frame.PredictBar:SetSize(healthW, healthH)
+	if frame.DebuffHealthAuraButton then frame.DebuffHealthAuraButton:SetSize(healthW, healthH) end
+	frame.CurseBar:SetSize(g.frameW + 4, g.frameH + 4)
+	frame.AggroBar:SetSize(g.frameW - 10, g.frameH - 8)
+
+	if InCombatLockdown() then
+		QueueLayout(frame)
+	else
+		frame:SetSize(g.frameW, g.frameH)
+	end
+
+	Healium_UpdateUnitHealth(frame.TargetUnit, frame)
+end
+
+-- Re-lays out every unit button and widens the frames' caption bars to match.
+function Healium_UpdateBarLayout()
+	for _, frame in ipairs(Healium_Frames) do
+		Healium_ApplyBarLayout(frame)
+	end
+	if InCombatLockdown() then return end
+	local width = BarGeometry().frameW
+	for _, uf in ipairs(UnitFrames) do
+		uf:SetWidth(width)
+		uf.CaptionBar:SetWidth(width)
 	end
 end
 

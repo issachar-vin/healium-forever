@@ -518,6 +518,48 @@ local ok, err = xpcall(function()
 	}
 	for _, cmd in ipairs(slash) do SlashCmdList.HEALIUM(cmd) end
 
+	-- Bar layout: the defaults reproduce Healium's original geometry exactly, the other
+	-- layouts size as designed, and the secure button only resizes out of combat.
+	local unit = rawget(_G, "HealiumTargetFrame_Header")
+	local function Size(widget) return widget:GetWidth() .. "x" .. widget:GetHeight() end
+	local function Expect(what, actual, wanted)
+		assert(actual == wanted, what .. ": expected " .. wanted .. ", got " .. actual)
+	end
+	Healium_UpdateBarLayout()
+	Expect("default frame", Size(unit), "120x28")
+	Expect("default health bar", Size(unit.HealthBar), "111x24")
+	Expect("default mana bar", Size(unit.ManaBar), "5x24")
+	Expect("default debuff border", Size(unit.CurseBar), "124x32")
+	Expect("default threat border", Size(unit.AggroBar), "110x20")
+
+	Healium.ShowMana = false
+	Healium_UpdateBarLayout()
+	Expect("health bar without mana", Size(unit.HealthBar), "116x24")
+	Healium.ShowMana = true
+
+	Healium.ManaBarOrientation, Healium.HealthBarWidth, Healium.HealthBarHeight, Healium.ManaBarThickness = "HORIZONTAL", 150, 30, 8
+	Healium_UpdateBarLayout()
+	Expect("horizontal frame", Size(unit), "154x43")
+	Expect("horizontal health bar", Size(unit.HealthBar), "150x30")
+	Expect("horizontal mana bar", Size(unit.ManaBar), "150x8")
+	Expect("caption bar", tostring(rawget(_G, "HealiumTargetFrame"):GetWidth()), "154")
+
+	Healium.HealthBarHeight = 10
+	Healium_UpdateBarLayout()
+	Expect("short bars keep the button-height row", Size(unit), "154x28")
+
+	inCombat = true
+	Healium.HealthBarWidth = 200
+	Healium_UpdateBarLayout()
+	Expect("secure button waits for combat to end", Size(unit), "154x28")
+	Expect("bars resize in combat", Size(unit.HealthBar), "200x10")
+	inCombat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Expect("secure button after combat", Size(unit), "204x28")
+
+	Healium.ManaBarOrientation, Healium.HealthBarWidth, Healium.HealthBarHeight, Healium.ManaBarThickness = "VERTICAL", 111, 24, 5
+	Healium_UpdateBarLayout()
+
 	-- The minimap button's clicks: menu, toggle frames (shift), settings (right).
 	local minimap = rawget(_G, "LibDBIcon10_HealiumForever")
 	assert(minimap and minimap:GetParent() == Minimap, "minimap button missing")
