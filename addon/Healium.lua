@@ -93,6 +93,7 @@ local HealiumDefaults = {
   HealthBarHeight = 24,							-- Height of the health bar
   ManaBarOrientation = "VERTICAL",				-- "VERTICAL": mana bar left of the health bar; "HORIZONTAL": under it
   ManaBarThickness = 5,							-- Mana bar width when vertical, height when horizontal
+  ShowWeakenedSoul = true,						-- Priests: show Weakened Soul once Power Word: Shield is gone, and its timer on the PW:S button
 }
 
 function Healium_DeepCopy(object)
