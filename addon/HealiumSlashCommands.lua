@@ -26,7 +26,8 @@ local function printUsage()
 	Healium_Print(Healium_Slash .. " friends add [name or Target] - Adds name to the " .. Healium_AddonName .. " friends list.")	
 	Healium_Print(Healium_Slash .. " friends remove [name or Target] - Removes name from the " .. Healium_AddonName .. " friends list.")		
 	Healium_Print(Healium_Slash .. " friends show - Shows the current " .. Healium_AddonName .. " friends list.")			
-	Healium_Print(Healium_Slash .. " friends clear - clears the " .. Healium_AddonName .. " friends list.")				
+	Healium_Print(Healium_Slash .. " friends clear - clears the " .. Healium_AddonName .. " friends list.")
+	Healium_Print(Healium_Slash .. " probe [chat | aura | clear] - Tests which game values are hidden from addons right now")
 --		Healium_Print(Slash .. " reset - Resets the ".. Healium_AddonName .. " UI")
 --		DEFAULT_CHAT_FRAME:AddMessage(Slash .. " debug - Toggles " .. Healium_AddonName .. " debugging")
 --		DEFAULT_CHAT_FRAME:AddMessage(Slash .. " dump - Outputs " .. Healium_AddonName .. " variables for debugging purposes")
@@ -256,6 +257,7 @@ local handlers = {
 	debug = doDebug,	
 	test = doTest,
 	toggle = doToggle,
+	probe = function(args) Healium_RunProbe(args) end,
 }
 
 setmetatable(handlers, mt)

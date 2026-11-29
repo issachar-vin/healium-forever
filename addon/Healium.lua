@@ -35,7 +35,8 @@ local stable
 
 -- Global Constants
 Healium_MaxButtons = 15		-- Max Possible buttons 
-Healium_AddonName = "Healium"
+Healium_AddonFolder = "HealiumForever"
+Healium_AddonName = "Healium Forever"
 Healium_AddonColor = "|cFF55AAFF"
 Healium_AddonColoredName = Healium_AddonColor .. Healium_AddonName .. "|r"
 Healium_MaxClassSpells = 20 -- For now this is manually set to the max number of class specific spells in Healium_Spell.Name which currently is priest
@@ -1528,8 +1529,13 @@ function Healium_OnEvent(frame, event, ...)
 	
 	-- Use this ADDON_LOADED event instead of VARIABLES_LOADED.
 	-- ADDON_LOADED will not be called until the variables are loaded.
-	if ((event == "ADDON_LOADED") and (string.lower(arg1) == string.lower(Healium_AddonName))) then
-		Healium_DebugPrint("ADDON_LOADED")  	
+	if ((event == "ADDON_LOADED") and (arg1 == Healium_AddonFolder)) then
+		Healium_DebugPrint("ADDON_LOADED")
+
+		-- The original Healium defines the same globals and frame names.
+		if C_AddOns.GetAddOnEnableState("Healium", UnitName("player")) > 0 then
+			Healium_Warn("The original Healium addon is also enabled. Disable it, then /reload, to use " .. Healium_AddonName .. ".")
+		end
 
 		InitVariables()
 		Healium_InitSpells(HealiumClass, HealiumRace) 		

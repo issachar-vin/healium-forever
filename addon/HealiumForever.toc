@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Healium Forever
+## Notes: Unofficial WoW Forever fork of Healium: up to 15 customizable heal buttons next to each party or raid member's name. Based on Healium by Engee and FB Healbox by Dourd.
+## Author: Engee (Healium), quake_x1 (Forever fork)
+## Version: @version@
+## SavedVariables: HealiumGlobal
+## SavedVariablesPerCharacter: Healium
+## IconTexture: Interface/Icons/Spell_Holy_LayOnHands
+## Dependencies: Blizzard_AuraContainer
+## OptionalDeps: EllesmereUI
+HealiumVersion.lua
+Healium.lua
+UIDropDownMenuTemplates.xml
+UIDropDownMenu.lua
+HealiumHealButton.lua
+HealiumSpells.lua
+HealiumSlashCommands.lua
+HealiumProbe.lua
+HealiumConfigPanel.lua
+HealiumMinimapButton.lua
+HealiumMenu.lua
+Healium.xml
+HealiumUnitFrames.xml
+HealiumUnitFrames.lua
