@@ -23,11 +23,11 @@ bump=${BUMP:-}
 if [ -z "$bump" ]; then
   messages=$(git log --format='%s%n%b' "$last"..HEAD)
   if grep -Eq '^[a-z]+(\([^)]*\))?!:|BREAKING CHANGE' <<<"$messages"; then
-    bump=major
+    bump="major"
   elif grep -Eq '^(\* )?feat(\([^)]*\))?:' <<<"$messages"; then
-    bump=minor
+    bump="minor"
   else
-    bump=patch
+    bump="patch"
   fi
 fi
 

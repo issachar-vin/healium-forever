@@ -1,7 +1,10 @@
 LUA ?= luajit
 export LUA
 
-.PHONY: test build release version clean
+.PHONY: lint test build release version clean
+
+lint:
+	scripts/lint.sh
 
 test:
 	scripts/test.sh

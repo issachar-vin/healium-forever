@@ -41,13 +41,14 @@ previous=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
 range=${previous:+$previous..}HEAD
 notes=release/notes-$version.md
 subjects=$(git log --format='%s' "$range")
+bullets() { sed 's/^/- /'; }
 {
   feats=$(grep -E '^feat(\([^)]*\))?!?:' <<<"$subjects" || true)
   fixes=$(grep -E '^fix(\([^)]*\))?!?:' <<<"$subjects" || true)
   other=$(grep -Ev '^(feat|fix)(\([^)]*\))?!?:' <<<"$subjects" || true)
-  [ -n "$feats" ] && printf '### Features\n%s\n\n' "$(sed 's/^/- /' <<<"$feats")"
-  [ -n "$fixes" ] && printf '### Fixes\n%s\n\n' "$(sed 's/^/- /' <<<"$fixes")"
-  [ -n "$other" ] && printf '### Other\n%s\n\n' "$(sed 's/^/- /' <<<"$other")"
+  [ -n "$feats" ] && printf '### Features\n%s\n\n' "$(bullets <<<"$feats")"
+  [ -n "$fixes" ] && printf '### Fixes\n%s\n\n' "$(bullets <<<"$fixes")"
+  [ -n "$other" ] && printf '### Other\n%s\n\n' "$(bullets <<<"$other")"
   printf 'Unofficial WoW Forever fork of Healium by Engee, based on FB Healbox by Dourd.\n'
 } >"$notes"
 

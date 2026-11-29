@@ -38,10 +38,16 @@ Results print to chat and are saved in `HealiumGlobal.ProbeLog`, in `WTF/.../Sav
 
 ## Development
 
-Requires `luajit` (Lua 5.1, like the game), `zip`, and for releases `gh` and `jq`.
+Requires `luajit` (Lua 5.1, like the game), `zip`, and for releases `gh` and `jq`. Linting also needs `shellcheck`, `actionlint` and `luacheck`. luacheck fails on Lua 5.5, so install it against LuaJIT:
+
+```sh
+brew install shellcheck actionlint luarocks
+luarocks --lua-version 5.1 --lua-dir "$(brew --prefix luajit)" install --local luacheck
+```
 
 | Command | What it does |
 |---|---|
+| `make lint` | Runs luacheck on the Lua code (`.luacheckrc`), shellcheck on `scripts/` and actionlint on the workflow |
 | `make test` | Syntax-checks every file the TOC loads, then runs `tests/smoke.lua` once with no settings and once per UI style |
 | `make build` | Tests, then builds `release/HealiumForever-<version>.zip` |
 | `make release` | Builds, publishes a GitHub release, and uploads to CurseForge if `CF_API_TOKEN` is set (see `.env.example`). Asks first. |
@@ -54,7 +60,7 @@ The version comes from git tags. It is the latest `vX.Y.Z` tag, bumped by the co
 
 The first release is 1.0.0. `BUMP=major|minor|patch` forces a level. Files in `addon/` keep an `@version@` placeholder, and only the zip gets the real number.
 
-On every pull request, CI runs `make test`. Every merge to `main` that changes more than docs gets released.
+On every pull request, CI runs `make lint` and `make test`. Every merge to `main` that changes more than docs gets released.
 
 | Folder | Contents |
 |---|---|
