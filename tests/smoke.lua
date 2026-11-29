@@ -104,6 +104,7 @@ local methods = {
 	GetChecked = function(self) return self._checked end,
 	SetAlpha = function(self, alpha) self._alpha = alpha end,
 	SetStatusBarColor = function(self, ...) self._color = { ... } end,
+	SetColorTexture = function(self, ...) self._color = { ... } end,
 	GetAlpha = function(self) return self._alpha or 1 end,
 	SetValue = function(self, value)
 		if self._value == value then return end
@@ -210,6 +211,7 @@ templates.HealiumUnitFrames_ButtonTemplate = function(f)
 	local clip = Child(f, "PredictionClipFrame", "Frame")
 	f.PredictBar = Child(clip, "PredictBar", "StatusBar")
 	local mana = Child(f, "ManaBar", "StatusBar")
+	Child(mana, "Background", "Texture")
 	Healium_ManaStatusBar_OnLoad(mana)
 	Child(f, "CurseBar", "Frame")
 	Child(f, "AggroBar", "Frame")
@@ -603,6 +605,10 @@ local ok, err = xpcall(function()
 	Healium_UpdateBarColors()
 	Expect("health colour", table.concat(unit.HealthBar._color, ","), "1,0,0,1")
 	Expect("incoming heal colour", table.concat(unit.PredictBar._color, ","), "0,0,1,0.5")
+	assert(unit.ManaBackground == unit.ManaBar.Background, "the mana colour drives the mana bar's own background")
+	Healium.Colors.ManaBackground = { 0, 0, 0, 0.5 }
+	Healium_UpdateBarColors()
+	Expect("mana background colour", table.concat(unit.ManaBar.Background._color, ","), "0,0,0,0.5")
 
 	-- Row spacing reaches the secure group headers.
 	Healium.RowSpacing = 6

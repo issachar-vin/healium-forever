@@ -871,8 +871,8 @@ local function CreateBarBackgrounds(frame)
 	frame.HealthBackground = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
 	frame.HealthBackground:SetPoint("TOPLEFT", frame.HealthBar, "TOPLEFT")
 	frame.HealthBackground:SetPoint("BOTTOMRIGHT", frame.HealthBar, "BOTTOMRIGHT")
-	frame.ManaBackground = frame.ManaBar:CreateTexture(nil, "BACKGROUND", nil, -6)
-	frame.ManaBackground:SetAllPoints(frame.ManaBar)
+	-- The mana bar's own background (red in Healium) is what shows behind its fill.
+	frame.ManaBackground = frame.ManaBar.Background
 	local colors = Healium.Colors
 	frame.HealthBackground:SetColorTexture(unpack(colors.HealthBackground))
 	frame.ManaBackground:SetColorTexture(unpack(colors.ManaBackground))
