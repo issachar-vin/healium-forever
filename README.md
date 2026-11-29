@@ -60,7 +60,7 @@ The version comes from git tags. It is the latest `vX.Y.Z` tag, bumped by the co
 
 The first release is 1.0.0. `BUMP=major|minor|patch` forces a level. Files in `addon/` keep an `@version@` placeholder, and only the zip gets the real number.
 
-On every pull request, CI runs `make lint` and `make test`. Every merge to `main` that changes more than docs gets released.
+On every pull request, `.github/workflows/ci.yml` runs `make lint` and `make test`, and a PR can't merge until that `test` check passes. Every merge to `main` that changes more than docs runs the same checks again, then `release.yml` publishes it.
 
 | Folder | Contents |
 |---|---|
