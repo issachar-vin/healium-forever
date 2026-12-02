@@ -397,7 +397,7 @@ local function BuildBuffs(page)
 		"Shows the buffs and HOTs you have personally cast on the player to the left of the healthbar.  It will only show spells that are configured in " .. Healium_AddonColoredName .. ".",
 		Healium_UpdateShowBuffs))
 	page:Check(Setting("ShowWeakenedSoul", "Show Weakened Soul",
-		"Priests: once Power Word: Shield falls off a player, shows Weakened Soul in its place until you can shield them again, and shows the Weakened Soul timer on your Power Word: Shield button.",
+		"Priests: shows Weakened Soul (from any priest) in the buff row until you can shield that player again. Other debuffs players cast on them, such as Forbearance or Recently Bandaged, can show there too.",
 		Healium_RefreshAuraContainers,
 		{ indent = 1, enabledIf = function() return Healium.ShowBuffs and select(2, UnitClass("player")) == "PRIEST" end }))
 
