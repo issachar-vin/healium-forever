@@ -65,6 +65,7 @@ globals = {
 
 -- Game API and constants the addon reads.
 read_globals = {
+	"C_UnitAuras",
 	"ColorPickerFrame", "UnitGetTotalAbsorbs",
 	"C_CurveUtil", "LE_PARTY_CATEGORY_INSTANCE",
 	"ACCEPT", "AnchorUtil", "AuraUtil", "BackdropTemplateMixin", "ButtonFrameTemplate_HideButtonBar",

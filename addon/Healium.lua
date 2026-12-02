@@ -388,17 +388,18 @@ function Healium_UpdateUnitNames()
 	end
 end
 
-local function Healium_ShowHidePercentage(frame)
-	if Healium.ShowPercentage and (frame.HasRole == nil) then
-		frame.HealthBar.HPText:Show()
-	else
-		frame.HealthBar.HPText:Hide()
-	end
+-- The health percentage, and the name's start: the role icon sits in front of the name,
+-- so the name moves right while one shows.
+local NAME_OFFSET, NAME_OFFSET_WITH_ROLE = 10, 21
+
+local function UpdateHealthBarText(frame)
+	frame.HealthBar.HPText:SetShown(Healium.ShowPercentage and true or false)
+	frame.HealthBar.name:SetPoint("TOPLEFT", frame.HealthBar, "TOPLEFT", frame.HasRole and NAME_OFFSET_WITH_ROLE or NAME_OFFSET, 0)
 end
 
 function Healium_UpdatePercentageVisibility()
 	for _, frame in ipairs(Healium_Frames) do
-		Healium_ShowHidePercentage(frame)
+		UpdateHealthBarText(frame)
 	end
 end
 
@@ -634,7 +635,7 @@ function Healium_UpdateUnitRole(unitName, NamePlate)
 	if not Healium.ShowRole then
 		icon:Hide()
 		NamePlate.HasRole = nil
-		Healium_ShowHidePercentage(NamePlate)
+		UpdateHealthBarText(NamePlate)
 		return
 	end
 	
@@ -642,7 +643,7 @@ function Healium_UpdateUnitRole(unitName, NamePlate)
 	if issecretvalue(role) then
 		NamePlate.HasRole = nil
 		icon:Hide()
-		Healium_ShowHidePercentage(NamePlate)
+		UpdateHealthBarText(NamePlate)
 		return
 	end
 	
@@ -661,7 +662,7 @@ function Healium_UpdateUnitRole(unitName, NamePlate)
 		icon:Hide()
 	end
 
-	Healium_ShowHidePercentage(NamePlate)
+	UpdateHealthBarText(NamePlate)
 end
 
 local function Healium_UpdateRoles()

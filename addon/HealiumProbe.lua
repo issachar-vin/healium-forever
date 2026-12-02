@@ -5,6 +5,7 @@
 --   /hlm probe        mana, widget read-back, curves and spell usability
 --   /hlm probe chat   party chat sends (typed, delayed, secret-formatted)
 --   /hlm probe aura   a test Aura Container showing Weakened Soul and Power Word: Shield
+--   /hlm probe debuffs every debuff and your own buffs on you, with their real spell IDs
 --   /hlm probe clear  empties the saved log
 
 local WEAKENED_SOUL = 6788
@@ -202,17 +203,41 @@ local function ProbeAura()
 	Log("aura", "test frame shown above the screen centre (slots: WS left, PW:S right; group: WS in the middle); /hlm probe aura toggles it")
 end
 
+-- Out of combat the player's auras are readable, so this shows the spell ID Forever
+-- really uses for each one (e.g. Weakened Soul after casting Power Word: Shield).
+local function ListAuras(filter)
+	local found = 0
+	for i = 1, 40 do
+		local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, filter)
+		if not ok then
+			Log(filter, "ERROR " .. tostring(aura))
+			return
+		end
+		if not aura then break end
+		found = found + 1
+		Log(filter .. " " .. i, Describe(aura.name) .. " spellId=" .. Describe(aura.spellId))
+	end
+	if found == 0 then Log(filter, "none") end
+end
+
+local function ProbeDebuffs()
+	Log("context", Context())
+	ListAuras("HARMFUL")
+	ListAuras("HELPFUL|PLAYER")
+end
+
 local subcommands = {
 	[""] = ProbeMana,
 	chat = ProbeChat,
 	aura = ProbeAura,
+	debuffs = ProbeDebuffs,
 	clear = function() HealiumGlobal.ProbeLog = {}; Healium_Print("Probe log cleared.") end,
 }
 
 function Healium_RunProbe(args)
 	local handler = subcommands[strtrim(string.lower(args or ""))]
 	if not handler then
-		Healium_Print(Healium_Slash .. " probe [chat | aura | clear]")
+		Healium_Print(Healium_Slash .. " probe [chat | aura | debuffs | clear]")
 		return
 	end
 	handler()
