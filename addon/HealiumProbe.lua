@@ -135,6 +135,86 @@ end
 
 local auraFrame
 
+-- Each column asks the game for auras a different way, in its own Aura Container, so
+-- one test shows which way can display Weakened Soul. F (Power Word: Shield) is the
+-- control: if F shows the shield, the box itself works.
+local AURA_COLUMNS = {
+	{ key = "A", what = "group HARMFUL (all debuffs)", group = "HARMFUL" },
+	{ key = "B", what = "group HARMFUL|PLAYER (debuffs you cast)", group = "HARMFUL|PLAYER" },
+	{ key = "C", what = "group HARMFUL, isFromPlayerOrPlayerPet", group = "HARMFUL",
+		candidates = { isFromPlayerOrPlayerPet = true } },
+	{ key = "D", what = "group HARMFUL, includeSpellIDs 6788", group = "HARMFUL",
+		candidates = { includeSpellIDs = { [WEAKENED_SOUL] = true } } },
+	{ key = "E", what = "slot HARMFUL, includeSpellIDs 6788", slot = "HARMFUL",
+		candidates = { includeSpellIDs = { [WEAKENED_SOUL] = true } } },
+	{ key = "F", what = "slot HELPFUL, includeSpellIDs PW:S (control)", slot = "HELPFUL", candidates = "PWS" },
+}
+local COLUMN_WIDTH = 44
+
+local function InitIcon(auraButton)
+	auraButton:SetSize(32, 32)
+	local icon = auraButton:CreateTexture(nil, "ARTWORK")
+	icon:SetAllPoints()
+	auraButton:SetIcon(icon)
+	local cooldown = CreateFrame("Cooldown", nil, auraButton, "CooldownFrameTemplate")
+	cooldown:SetAllPoints()
+	auraButton:SetDurationCooldown(cooldown)
+end
+
+-- Each learned rank of PW:S applies its buff under that rank's spell ID.
+local function PowerWordShieldIDs()
+	local ids = { [POWER_WORD_SHIELD] = true }
+	local pwsName = C_Spell.GetSpellName(POWER_WORD_SHIELD)
+	for i, name in ipairs(Healium_Spell.Name) do
+		if name == pwsName then
+			local info = C_SpellBook.GetSpellBookItemInfo(Healium_Spell.ID[i], Enum.SpellBookSpellBank.Player)
+			if info and info.spellID then ids[info.spellID] = true end
+		end
+	end
+	return ids
+end
+
+local function AddColumn(index, column)
+	local x = 10 + (index - 1) * COLUMN_WIDTH
+	local letter = auraFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	letter:SetPoint("TOPLEFT", auraFrame, "TOPLEFT", x + 12, -24)
+	letter:SetText(column.key)
+
+	local ok, container = pcall(CreateFrame, "AuraContainer", nil, auraFrame, "CustomAuraContainerTemplate")
+	if not ok or not container then
+		Log(column.key, "container ERROR " .. tostring(container))
+		return
+	end
+	container:SetSize(1, 1)
+	container:SetPoint("TOPLEFT", auraFrame, "TOPLEFT", x, -42)
+	container:SetUnit("player")
+
+	local candidates = column.candidates == "PWS" and { includeSpellIDs = PowerWordShieldIDs() } or column.candidates
+	local added, err
+	if column.group then
+		pcall(container.SetFlowLayoutAxis, container, AnchorUtil.FlowLayoutAxis.Horizontal)
+		pcall(container.SetFlowLayoutAnchorPoint, container, "TOPLEFT")
+		pcall(container.SetFlowLayoutGrowthDirection, container, AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Down)
+		added, err = pcall(container.AddAuraGroup, container, "Probe" .. column.key, column.group, {
+			maxFrameCount = 1,
+			candidateFilters = candidates,
+			initializeFrame = InitIcon,
+			layout = { elementWidth = 32, elementHeight = 32, elementSpacing = 2, lineSpacing = 0 },
+		})
+	else
+		local slot
+		added, slot = pcall(container.AddAuraSlot, container, "Probe" .. column.key, column.slot, {
+			candidateFilters = candidates,
+			initializeFrame = InitIcon,
+		})
+		if added then slot:SetPoint("TOPLEFT", auraFrame, "TOPLEFT", x, -42) else err = slot end
+	end
+	container:SetEnabled(true)
+	-- EllesmereUI asks for a full aura scan once a container is set up.
+	local scanned = pcall(container.UpdateAllAuras, container)
+	Log(column.key .. " " .. column.what, (added and "ok" or ("ERROR " .. tostring(err))) .. (scanned and ", scanned" or ", no UpdateAllAuras"))
+end
+
 local function ProbeAura()
 	Log("context", Context())
 	Log("spell 6788", Describe(C_Spell.GetSpellName(WEAKENED_SOUL)))
@@ -145,62 +225,16 @@ local function ProbeAura()
 	end
 
 	auraFrame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-	auraFrame:SetSize(150, 70)
+	auraFrame:SetSize(20 + #AURA_COLUMNS * COLUMN_WIDTH, 86)
 	auraFrame:SetPoint("CENTER", 0, 150)
 	auraFrame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background" })
 	auraFrame:SetBackdropColor(0, 0, 0, 0.8)
-	local label = auraFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	label:SetPoint("TOP", 0, -4)
-	label:SetText("probe: WS slot | WS group | PW:S slot")
+	local title = auraFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	title:SetPoint("TOP", 0, -6)
+	title:SetText("Healium probe: which letters show an icon?")
 
-	local ok, container = pcall(CreateFrame, "AuraContainer", nil, auraFrame, "CustomAuraContainerTemplate")
-	if not ok or not container then
-		Log("AuraContainer", "ERROR " .. tostring(container))
-		return
-	end
-	container:SetAllPoints(auraFrame)
-	container:SetUnit("player")
-
-	local function InitIcon(auraButton)
-		auraButton:SetSize(32, 32)
-		local icon = auraButton:CreateTexture(nil, "ARTWORK")
-		icon:SetAllPoints()
-		auraButton:SetIcon(icon)
-		local cooldown = CreateFrame("Cooldown", nil, auraButton, "CooldownFrameTemplate")
-		cooldown:SetAllPoints()
-		auraButton:SetDurationCooldown(cooldown)
-	end
-
-	local okWS, ws = pcall(container.AddAuraSlot, container, "ProbeWS", "HARMFUL",
-		{ candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL] = true } }, initializeFrame = InitIcon })
-	Log("AddAuraSlot HARMFUL includeSpellIDs 6788", okWS and "ok" or ("ERROR " .. tostring(ws)))
-	if okWS then ws:SetPoint("LEFT", auraFrame, "LEFT", 20, -6) end
-
-	-- Each learned rank of PW:S applies its buff under that rank's spell ID.
-	local pwsIDs = { [POWER_WORD_SHIELD] = true }
-	local pwsName = C_Spell.GetSpellName(POWER_WORD_SHIELD)
-	for i, name in ipairs(Healium_Spell.Name) do
-		if name == pwsName then
-			local info = C_SpellBook.GetSpellBookItemInfo(Healium_Spell.ID[i], Enum.SpellBookSpellBank.Player)
-			if info and info.spellID then pwsIDs[info.spellID] = true end
-		end
-	end
-	local okPWS, pws = pcall(container.AddAuraSlot, container, "ProbePWS", "HELPFUL",
-		{ candidateFilters = { includeSpellIDs = pwsIDs }, initializeFrame = InitIcon })
-	Log("AddAuraSlot HELPFUL includeSpellIDs PW:S", okPWS and "ok" or ("ERROR " .. tostring(pws)))
-	if okPWS then pws:SetPoint("RIGHT", auraFrame, "RIGHT", -20, -6) end
-
-	-- What the addon uses: Weakened Soul as an aura group, like the buff row.
-	local okGroup, group = pcall(container.AddAuraGroup, container, "ProbeWSGroup", "HARMFUL", {
-		maxFrameCount = 1,
-		candidateFilters = { includeSpellIDs = { [WEAKENED_SOUL] = true } },
-		initializeFrame = InitIcon,
-		layout = { elementWidth = 32, elementHeight = 32, elementSpacing = 2, lineSpacing = 0 },
-	})
-	Log("AddAuraGroup HARMFUL includeSpellIDs 6788", okGroup and "ok" or ("ERROR " .. tostring(group)))
-
-	container:SetEnabled(true)
-	Log("aura", "test frame shown above the screen centre (slots: WS left, PW:S right; group: WS in the middle); /hlm probe aura toggles it")
+	for index, column in ipairs(AURA_COLUMNS) do AddColumn(index, column) end
+	Log("aura", "test box shown above the screen centre; /hlm probe aura toggles it")
 end
 
 -- Out of combat the player's auras are readable, so this shows the spell ID Forever

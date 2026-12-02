@@ -53,7 +53,8 @@ Each run prints to chat and is also saved to `HealiumGlobal.ProbeLog`. **Run eve
 |---|---|
 | `/hlm probe` | Mana values, reading mana back off a bar, curves, spell usability (button 1 needs a spell assigned) |
 | `/hlm probe chat` | Party chat sending: typed, delayed 1 second, and formatted from a secret value. Needs a party. |
-| `/hlm probe aura` | Shows a test display on yourself with three spots: Weakened Soul as a slot (left), Weakened Soul as an aura group (middle, the way the addon shows it) and Power Word: Shield (right). Running it again toggles it. |
+| `/hlm probe aura` | Shows a test box with six lettered columns, each asking the game for your auras a different way: A all debuffs, B debuffs you cast, C debuffs cast by any player, D Weakened Soul by spell ID (group), E Weakened Soul by spell ID (slot), F Power Word: Shield (a check that the box works). Running it again toggles it. |
+| `/hlm probe debuffs` | Lists every debuff on you, and your own buffs, with their real spell IDs. Readable out of combat. |
 | `/hlm probe clear` | Empties the saved log. Only use it if you want to start over. |
 
 ### Scenarios
@@ -64,7 +65,7 @@ Run the listed commands in each scenario. "Macro" means press the macro button, 
 |---|---|---|
 | P1 | Solo, open world, out of combat | `/hlm probe` |
 | P2 | Solo, open world, **in combat** (attack a mob) | macro `/hlm probe` |
-| P3 | Solo, out of combat: run `/hlm probe aura` once (it also logs the Weakened Soul and PW:S spell names, on any class). As a priest, then cast **Power Word: Shield on yourself** and right-click the shield buff to cancel it. | Watch the test display: the shield shows on the right; Weakened Soul shows on the left and/or in the middle with a timer. Note which spots show it. Leave the display open for P4. |
+| P3 | Solo, out of combat: run `/hlm probe aura` once (it also logs the Weakened Soul and PW:S spell names, on any class). As a priest, then cast **Power Word: Shield on yourself** and right-click the shield buff to cancel it. | With the shield up, column F shows it. After cancelling, note **which letters (A-E) show Weakened Soul**. Leave the box open for P4. |
 | P4 | Same as P3, but **in combat** | Cast PW:S on yourself in combat and watch the test display (already open from P3). |
 | P5 | **In a party**, open world, out of combat | `/hlm probe`, `/hlm probe chat` |
 | P6 | In a party, open world, **in combat** | macro `/hlm probe`, macro `/hlm probe chat` |
