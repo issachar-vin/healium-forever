@@ -263,6 +263,7 @@ templates.ButtonFrameTemplate = function(f) f.TitleContainer = { TitleText = New
 local auraMethods = {
 	SetAuraGroupCandidateFilters = function(self, key, filters) self._filters[key] = filters end,
 	SetAuraSlotCandidateFilters = function(self, key, filters) self._filters[key] = filters end,
+	SetAuraGroupEnabled = function(self, key, enabled) self._enabled[key] = enabled end,
 	AddAuraGroup = function(self, key, filter, options)
 		self._filters[key] = options and options.candidateFilters
 		local button = NewObject("Button", nil, self)
@@ -277,7 +278,7 @@ local auraMethods = {
 	end,
 }
 templates.CustomAuraContainerTemplate = function(f)
-	f._filters = {}
+	f._filters, f._enabled = {}, {}
 	for name, fn in pairs(auraMethods) do f[name] = fn end
 end
 
@@ -586,10 +587,11 @@ local ok, err = xpcall(function()
 	Healium_RefreshAuraContainers()
 	local filters = unit.BuffAuraContainer._filters
 	assert(filters.HealiumPlayerBuffs.includeSpellIDs[17], "PW:S stays in the buff row")
-	assert(filters.HealiumWeakenedSoul.includeSpellIDs[6788], "Weakened Soul group shows Weakened Soul")
+	assert(filters.HealiumWeakenedSoul.isFromPlayerOrPlayerPet, "Weakened Soul group shows player-cast debuffs")
+	assert(unit.BuffAuraContainer._enabled.HealiumWeakenedSoul == true, "Weakened Soul group on")
 	Healium.ShowWeakenedSoul = false
 	Healium_RefreshAuraContainers()
-	assert(not filters.HealiumWeakenedSoul.includeSpellIDs[6788], "Weakened Soul group off")
+	assert(unit.BuffAuraContainer._enabled.HealiumWeakenedSoul == false, "Weakened Soul group off")
 	assert(filters.HealiumPlayerBuffs.includeSpellIDs[17], "PW:S still in the buff row")
 	Healium.ShowWeakenedSoul = true
 

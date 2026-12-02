@@ -134,10 +134,15 @@ end
 -- Weakened Soul (priests): Power Word: Shield stays a normal buff in the buff row, and
 -- Weakened Soul gets its own icon in the same row, from a second aura group. Auras are
 -- secret in combat, so Lua can't hide Weakened Soul while the shield is still up.
+--
+-- Forever's Aura Containers can't pick a debuff by spell ID (includeSpellIDs matches
+-- nothing for HARMFUL auras; /hlm probe aura columns D and E), so the group shows
+-- debuffs cast by any player instead. On a friendly player that is almost always
+-- Weakened Soul (any priest's); Forbearance or Recently Bandaged can show too.
 local WEAKENED_SOUL_GROUP_KEY = "HealiumWeakenedSoul"
-local WEAKENED_SOUL_SPELL_ID = 6788
+local WEAKENED_SOUL_CANDIDATES = { isFromPlayerOrPlayerPet = true }
+local WEAKENED_SOUL_MAX_ICONS = 2
 local POWER_WORD_SHIELD_SPELL_ID = 17
-local NO_SPELL = { [0] = true } -- a filter that matches nothing
 local IsPriest = select(2, UnitClass("player")) == "PRIEST"
 
 local function PowerWordShieldOnAButton()
@@ -153,9 +158,8 @@ local function PowerWordShieldOnAButton()
 	return false
 end
 
-local function WeakenedSoulFilter()
-	local active = IsPriest and Healium.ShowWeakenedSoul and PowerWordShieldOnAButton()
-	return { includeSpellIDs = active and { [WEAKENED_SOUL_SPELL_ID] = true } or NO_SPELL }
+local function WeakenedSoulActive()
+	return IsPriest and Healium.ShowWeakenedSoul and PowerWordShieldOnAButton()
 end
 
 local function BuildPlayerBuffSpellFilter()
@@ -248,14 +252,20 @@ local function CreateBuffAuraContainer(frame, unit)
 	if IsPriest then
 		-- Separately guarded: buffs keep working if this client rejects the group.
 		local groupOK, err = pcall(container.AddAuraGroup, container, WEAKENED_SOUL_GROUP_KEY, "HARMFUL", {
-			maxFrameCount = 1,
-			candidateFilters = WeakenedSoulFilter(),
+			maxFrameCount = WEAKENED_SOUL_MAX_ICONS,
+			candidateFilters = WEAKENED_SOUL_CANDIDATES,
 			initializeFrame = InitializeBuffAuraButton,
 			layout = GetBuffAuraLayout(),
 		})
 		frame.HasWeakenedSoulGroup = groupOK
-		if not groupOK then Healium_DebugPrint("Weakened Soul aura group unavailable: ", err) end
+		if groupOK then
+			pcall(container.SetAuraGroupEnabled, container, WEAKENED_SOUL_GROUP_KEY, WeakenedSoulActive() and true or false)
+		else
+			Healium_DebugPrint("Weakened Soul aura group unavailable: ", err)
+		end
 	end
+	-- A full aura scan once everything is set up, as EllesmereUI does.
+	pcall(container.UpdateAllAuras, container)
 	return true
 end
 
@@ -398,7 +408,8 @@ local function RefreshFrameAuraContainers(frame)
 			{ includeSpellIDs = BuildPlayerBuffSpellFilter() })
 		frame.BuffAuraContainer:SetEnabled(Healium.ShowBuffs and true or false)
 		if frame.HasWeakenedSoulGroup then
-			frame.BuffAuraContainer:SetAuraGroupCandidateFilters(WEAKENED_SOUL_GROUP_KEY, WeakenedSoulFilter())
+			pcall(frame.BuffAuraContainer.SetAuraGroupEnabled, frame.BuffAuraContainer, WEAKENED_SOUL_GROUP_KEY,
+				WeakenedSoulActive() and true or false)
 		end
 
 		local profile = Healium_GetProfile()
