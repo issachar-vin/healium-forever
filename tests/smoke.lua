@@ -531,7 +531,7 @@ local ok, err = xpcall(function()
 	local slash = {
 		"", "config", "show", "show party", "show me", "show 3", "show target", "toggle", "toggle",
 		"friends add Partner", "friends show", "friends remove Partner", "friends clear",
-		"probe", "probe chat", "probe aura", "probe aura", "probe clear", "nonsense",
+		"probe", "probe chat", "probe aura", "probe aura", "probe debuffs", "probe clear", "nonsense",
 	}
 	for _, cmd in ipairs(slash) do SlashCmdList.HEALIUM(cmd) end
 
@@ -610,6 +610,12 @@ local ok, err = xpcall(function()
 	Healium.Colors.ManaBackground = { 0, 0, 0, 0.5 }
 	Healium_UpdateBarColors()
 	Expect("mana background colour", table.concat(unit.ManaBar.Background._color, ","), "0,0,0,0.5")
+
+	-- The role icon sits in front of the name, so the health % no longer gives way to it.
+	Healium.ShowPercentage, unit.HasRole = true, true
+	Healium_UpdatePercentageVisibility()
+	assert(unit.HealthBar.HPText:IsShown(), "health % shows alongside the role icon")
+	unit.HasRole = nil
 
 	-- Row spacing reaches the secure group headers.
 	Healium.RowSpacing = 6

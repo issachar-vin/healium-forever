@@ -183,9 +183,9 @@
 								<AbsDimension x="16" y="16"/>
 							</Size>
 							<Anchors>
-								<Anchor point="RIGHT">
+								<Anchor point="LEFT">
 									<Offset>
-										<AbsDimension x="-2" y="-1"/>
+										<AbsDimension x="3" y="0"/>
 									</Offset>
 								</Anchor>
 							</Anchors>

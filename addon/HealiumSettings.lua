@@ -334,7 +334,7 @@ local function BuildBars(page)
 	page:Check(Setting("ShowThreat", "Show Threat",
 		"Shows a threat indicator that displays if the unit has threat on any mob.", Healium_UpdateShowThreat))
 	page:Check(Setting("ShowRole", "Show Role Icons",
-		"Shows unit's role icon (healer, tank, damage) when in random dungeons.  Will override Health Percentage text when unit is assigned a role.",
+		"Shows unit's role icon (healer, tank, damage) in front of their name when in random dungeons.",
 		Healium_UpdateShowRole))
 	page:Check(Setting("ShowRaidIcons", "Show Raid Icons", "Shows the raid icon assigned to this unit.", Healium_UpdateShowRaidIcons))
 
