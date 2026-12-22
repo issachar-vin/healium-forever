@@ -45,6 +45,7 @@ local SpecialPlayerBuffSpellIDs = {
 	431415, -- Sun Sear
 	54149,  -- Infusion of Light
 	77489,  -- Echo of Light
+	1240848, -- Prayer of Mending (Forever's applied buff)
 }
 local PlayerBuffAuraAliases = {
 	[1126] = { 432661 },   -- Mark of the Wild: cast spell and applied buff use different IDs

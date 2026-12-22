@@ -12,6 +12,7 @@ Healium gives you up to 15 customisable heal buttons next to each party or raid 
 - **Bar colors** for the health bar, its background, incoming heals, shields, and the mana bar and its background, plus **row spacing**.
 - **Shields on the health bar**, drawn like EllesmereUI's unit frames: over missing health first, then over current health from the right end.
 - **Weakened Soul** for priests: shows as its own icon in the buff row next to your Power Word: Shield buff, until you can shield that player again.
+- **Prayer of Mending** for priests: your Prayer of Mending buff shows in the buff row, on whoever it's on right now.
 - **Mana banner:** LOW MANA under 20% and OOM under 10% while you're in a group. Click it, or press a key (Options > Keybindings > Healium Forever), to tell your party. WoW Forever doesn't let addons read your mana or post in chat on their own, so the click or key press sends the message.
 
 ## Install

@@ -587,6 +587,7 @@ local ok, err = xpcall(function()
 	Healium_RefreshAuraContainers()
 	local filters = unit.BuffAuraContainer._filters
 	assert(filters.HealiumPlayerBuffs.includeSpellIDs[17], "PW:S stays in the buff row")
+	assert(filters.HealiumPlayerBuffs.includeSpellIDs[1240848], "Prayer of Mending buff in the buff row")
 	assert(filters.HealiumWeakenedSoul.isFromPlayerOrPlayerPet, "Weakened Soul group shows player-cast debuffs")
 	assert(unit.BuffAuraContainer._enabled.HealiumWeakenedSoul == true, "Weakened Soul group on")
 	Healium.ShowWeakenedSoul = false
